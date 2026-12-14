@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>engineXmonitorDEMO</title>
+<style>
+:root{
+  --ink:#111111; --body:#3A3A3A; --muted:#767676; --faint:#9A9A9A;
+  --hair:#DDDDDD; --hair-dk:#C7C7C1; --wash:#F4F9EC; --panel:#F6F6F4; --paper:#FFFFFF;
+  --green:#76B900; --green-dk:#4E7A00; --red:#B3261E; --amber:#8A5A00; --blue:#2B5F9E;
+  --mono:'DejaVu Sans Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --sans:'Noto Sans CJK SC','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
+  --disp:'Lato Black','Lato','Noto Sans CJK SC',sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);font-size:13.5px;line-height:1.55;color:var(--body);background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--green-dk);text-decoration:none}
+button{font-family:inherit;font-size:inherit;cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+.shell{display:flex;min-height:100vh}
+.rail{width:224px;flex:0 0 224px;border-right:1px solid var(--hair);background:var(--paper);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:22px 20px 16px;border-bottom:1px solid var(--hair)}
+.brand-mark{font-family:var(--disp);font-size:21px;letter-spacing:.08em;color:var(--ink);line-height:1}
+.brand-dot{display:inline-block;width:7px;height:7px;background:var(--green);margin-left:7px;vertical-align:6px}
+.brand-sub{margin-top:7px;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.brand-ver{margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--faint)}
+nav{padding:12px 0;flex:1;overflow:auto}
+.nav-group{padding:13px 20px 5px;font-size:10.5px;color:var(--faint);letter-spacing:.06em}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;padding:8px 20px;color:var(--body);font-size:13px}
+.nav-item:hover{background:var(--panel)}
+.nav-item.active{background:var(--wash);border-left-color:var(--green);color:var(--ink);font-weight:600}
+.nav-ico{width:15px;height:15px;flex:0 0 15px;stroke:currentColor;stroke-width:1.5;fill:none;opacity:.75}
+.nav-item.active .nav-ico{opacity:1;stroke:var(--green-dk)}
+.nav-count{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.rail-foot{border-top:1px solid var(--hair);padding:14px 20px;font-size:11px;color:var(--muted)}
+.rail-foot .mono{display:block;margin-top:3px;font-size:10.5px;color:var(--faint)}
+.seal-line{display:flex;align-items:center;gap:7px;color:var(--green-dk);font-weight:600;font-size:11.5px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;background:var(--faint)}
+.dot.ok{background:var(--green)} .dot.warn{background:#C98A00} .dot.bad{background:var(--red)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:54px;flex:0 0 54px;border-bottom:1px solid var(--hair);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;background:rgba(255,255,255,.96);backdrop-filter:blur(4px);z-index:5}
+.crumb{font-size:12px;color:var(--muted)}
+.crumb b{color:var(--ink);font-weight:600}
+.crumb .sep{margin:0 8px;color:var(--hair-dk)}
+.top-actions{display:flex;align-items:center;gap:14px}
+.range{display:flex;border:1px solid var(--hair)}
+.range button{background:var(--paper);border:0;border-right:1px solid var(--hair);padding:5px 11px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.range button:last-child{border-right:0}
+.range button.on{background:var(--ink);color:#fff}
+.search{border:1px solid var(--hair);padding:6px 11px;font-size:11.5px;color:var(--faint);width:216px;background:var(--panel)}
+.avatar{width:27px;height:27px;border:1px solid var(--hair-dk);display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ink)}
+.bell{position:relative;font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--hair);padding:4px 7px}
+.bell b{color:var(--red)}
+
+.ledger{display:flex;gap:26px;align-items:center;border-bottom:1px solid var(--hair);background:var(--panel);padding:8px 30px;font-family:var(--mono);font-size:10.5px;color:var(--muted);overflow-x:auto;white-space:nowrap}
+.ledger .k{color:var(--faint);margin-right:6px}
+.ledger .v{color:var(--ink)}
+.ledger .ok{margin-left:auto;color:var(--green-dk);font-weight:700;display:flex;align-items:center;gap:6px}
+.ledger .h{color:var(--ink)}
+
+.content{padding:26px 30px 64px;max-width:1600px;width:100%}
+.view{display:none} .view.on{display:block}
+
+/* ---------- headings ---------- */
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 20px}
+.page-h h1{font-family:var(--disp);font-size:27px;letter-spacing:-.01em;color:var(--ink);margin:0;line-height:1.1;font-weight:900}
+.page-h .sub{font-size:12px;color:var(--muted);margin-top:6px;max-width:760px}
+.page-actions{display:flex;gap:8px}
+.btn{border:1px solid var(--hair-dk);background:var(--paper);color:var(--ink);padding:6px 12px;font-size:12px}
+.btn:hover{background:var(--panel)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.primary:hover{background:#000}
+.btn.green{background:var(--green);border-color:var(--green);color:#122000;font-weight:700}
+
+/* ---------- grid / panels ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.col-3{grid-column:span 3} .col-4{grid-column:span 4} .col-5{grid-column:span 5}
+.col-6{grid-column:span 6} .col-7{grid-column:span 7} .col-8{grid-column:span 8}
+.col-9{grid-column:span 9} .col-12{grid-column:span 12}
+.panel{background:var(--paper);border:1px solid var(--hair);border-radius:2px;min-width:0}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--hair)}
+.panel-h h2{font-size:12.5px;margin:0;color:var(--ink);font-weight:700;letter-spacing:.01em}
+.panel-h .hint{font-size:10.5px;color:var(--faint);font-family:var(--mono)}
+.panel-b{padding:14px}
+.panel-b.tight{padding:0}
+
+/* stats */
+.stat{padding:16px 16px 14px;border:1px solid var(--hair);background:var(--paper)}
+.stat .lab{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.stat .val{font-family:var(--mono);font-size:27px;color:var(--ink);margin-top:7px;letter-spacing:-.03em;line-height:1}
+.stat .val small{font-size:13px;color:var(--muted);letter-spacing:0;margin-left:2px}
+.stat .foot{font-size:10.5px;color:var(--faint);margin-top:8px;font-family:var(--mono)}
+.stat .foot .up{color:var(--green-dk)} .stat .foot .down{color:var(--red)}
+
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{text-align:left;font-weight:600;color:var(--muted);font-size:10.5px;padding:8px 12px;border-bottom:1px solid var(--hair);background:var(--panel);white-space:nowrap}
+table.t td{padding:8px 12px;border-bottom:1px solid #EEEEEA;color:var(--body);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t tr:hover td{background:#FBFBF8}
+table.t td.num,table.t th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.t td.ink{color:var(--ink);font-weight:600}
+table.t.compact th{padding:6px 10px} table.t.compact td{padding:6px 10px}
+
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--hair);padding:1px 7px;font-size:10.5px;font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--wash);border-color:#D5E7B8;color:var(--green-dk)}
+.pill.warn{background:#FDF6E7;border-color:#EAD9AE;color:var(--amber)}
+.pill.bad{background:#FBECEA;border-color:#EFC9C4;color:var(--red)}
+.pill.info{background:#EFF4FA;border-color:#CFDDEC;color:var(--blue)}
+.pill.gray{background:var(--panel)}
+
+.bar{height:5px;background:#EDEDE8;position:relative;min-width:54px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--green)}
+.bar i.warn{background:#D6A100} .bar i.bad{background:var(--red)}
+.barcell{display:flex;align-items:center;gap:9px}
+.barcell .mono{font-size:11px;color:var(--ink);width:46px;text-align:right}
+
+/* charts */
+.chart{width:100%;height:190px;display:block}
+.chart.sm{height:120px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:2px;display:inline-block;background:var(--green)}
+.axis{font-family:var(--mono);font-size:9px;fill:var(--faint)}
+
+/* insight lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:10px 14px;border-bottom:1px solid #EEEEEA;display:flex;gap:11px;align-items:flex-start;font-size:12px}
+.list li:last-child{border-bottom:0}
+.list .t{font-family:var(--mono);font-size:10.5px;color:var(--faint);flex:0 0 40px;padding-top:1px}
+.list .msg{color:var(--body)}
+.list .msg b{color:var(--ink)}
+.list .msg .meta{display:block;font-size:10.5px;color:var(--faint);margin-top:2px;font-family:var(--mono)}
+
+.note{border:1px solid #D5E7B8;background:var(--wash);padding:10px 14px;font-size:11.5px;color:var(--green-dk);display:flex;gap:10px;align-items:flex-start;margin-bottom:18px}
+.note b{color:var(--green-dk)}
+.note.gray{border-color:var(--hair);background:var(--panel);color:var(--muted)}
+.note.warn{border-color:#EAD9AE;background:#FDF6E7;color:var(--amber)}
+
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:11.5px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;color:var(--ink);font-family:var(--mono);text-align:right}
+
+.node-card{border:1px solid var(--hair);padding:14px;background:var(--paper)}
+.node-card h3{margin:0 0 2px;font-size:13px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.node-card .role{font-size:10.5px;color:var(--faint);font-family:var(--mono);margin-bottom:12px}
+.node-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.node-metrics div{border-top:1px solid var(--hair);padding-top:7px}
+.node-metrics .k{font-size:10px;color:var(--faint)}
+.node-metrics .v{font-family:var(--mono);font-size:14px;color:var(--ink)}
+
+/* heatmap */
+.heat{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.heat .cell{aspect-ratio:1.5;border:1px solid #E6E6E0;position:relative;font-family:var(--mono);font-size:9px;color:rgba(0,0,0,.55);padding:3px}
+.heat .cell.off{background:#F0F0EC}
+
+/* audit chain */
+.chain{display:flex;gap:0;overflow-x:auto;padding-bottom:4px}
+.block{flex:0 0 200px;border:1px solid var(--hair);border-right:0;padding:12px;position:relative;background:var(--paper)}
+.block:last-child{border-right:1px solid var(--hair)}
+.block.sealed{background:var(--wash);border-color:#D5E7B8}
+.block .no{font-family:var(--mono);font-size:10px;color:var(--faint)}
+.block .date{font-family:var(--mono);font-size:12px;color:var(--ink);margin:3px 0 8px}
+.block .hash{font-family:var(--mono);font-size:9.5px;color:var(--muted);word-break:break-all;line-height:1.5}
+.block .recs{font-family:var(--mono);font-size:10.5px;color:var(--green-dk);margin-top:7px}
+.chain-arrow{flex:0 0 26px;display:grid;place-items:center;color:var(--hair-dk);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);background:var(--panel)}
+
+.verify{border:1px solid var(--hair);padding:16px;font-family:var(--mono);font-size:11px;background:#0F110D;color:#C9D6B7;line-height:1.9;border-radius:2px;min-height:168px}
+.verify .ok{color:#A6D65A}
+.verify .dim{color:#7C8A6C}
+
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--hair);margin-bottom:0}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;font-size:12px;color:var(--muted)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--green);font-weight:600}
+
+.funnel{display:flex;gap:2px;align-items:flex-end;height:150px;padding:10px 0}
+.funnel .step{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.funnel .bar2{width:100%;background:var(--wash);border:1px solid #D5E7B8;position:relative}
+.funnel .bar2 i{position:absolute;bottom:0;left:0;right:0;background:var(--green);opacity:.85}
+.funnel .lab{font-size:10.5px;color:var(--muted);text-align:center}
+.funnel .num{font-family:var(--mono);font-size:10.5px;color:var(--ink)}
+
+.role-tag{font-family:var(--mono);font-size:10px;border:1px solid var(--hair);padding:1px 6px;color:var(--muted)}
+.check{color:var(--green-dk);font-family:var(--mono);font-size:11px}
+.dash{color:var(--faint);font-family:var(--mono);font-size:11px}
+
+.footer{margin-top:36px;border-top:1px solid var(--hair);padding-top:12px;display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);font-family:var(--mono)}
+
+@media (max-width:1180px){
+  .col-3{grid-column:span 6}.col-4{grid-column:span 6}.col-5,.col-7,.col-8,.col-9{grid-column:span 12}
+  .col-6{grid-column:span 12}
+}
+@media (max-width:900px){
+  .shell{display:block}
+  .rail{width:100%;height:auto;position:static;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair)}
+  .brand{border-bottom:0;padding:14px 16px;white-space:nowrap}
+  .brand-sub,.brand-ver{display:none}
+  nav{display:flex;padding:0;overflow:visible}
+  .nav-group{display:none}
+  .nav-item{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;padding:12px 12px}
+  .nav-item.active{border-left:0;border-bottom-color:var(--green)}
+  .rail-foot{display:none}
+  .content{padding:18px 16px 48px}
+  .topbar{padding:0 16px}.search{display:none}
+  .ledger{padding:8px 16px}
+  .col-3,.col-4{grid-column:span 12}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">ENGINEX<span class="brand-dot"></span></div>
+      <div class="brand-sub">萬象機 · GPU 监控与审计控制台</div>
+      <div class="brand-ver mono">engineXmonitorDEMO · v1.0</div>
+    </div>
+    <nav id="nav">
+      <div class="nav-group">运营视图</div>
+      <button class="nav-item active" data-view="overview">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M2 9h4v5H2zM10 2h4v12h-4zM2 2h4v5H2z"/></svg>运行总览</button>
+      <button class="nav-item" data-view="cluster">
+        <svg class="nav-ico" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="4"/><rect x="2" y="9" width="12" height="4"/><path d="M4.5 4h.01M4.5 11h.01"/></svg>集群与硬件</button>
+      <button class="nav-item" data-view="models">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M8 2l5 3v6l-5 3-5-3V5z"/><path d="M8 8l5-3M8 8v6M8 8L3 5"/></svg>模型运行</button>
+      <button class="nav-item" data-view="calls">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M3 3h10v8H8l-3 3v-3H3z"/></svg>调用与计量</button>
+      <button class="nav-item" data-view="distribution">
+        <svg class="nav-ico" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.6"/><circle cx="12.5" cy="3.5" r="1.6"/><circle cx="12.5" cy="12.5" r="1.6"/><path d="M5 8l6-4M5 8l6 4"/></svg>分发与归因</button>
+      <div class="nav-group">治理视图</div>
+      <button class="nav-item" data-view="audit">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z"/><path d="M5.5 8l2 2 3-3.5"/></svg>审计与不可篡改</button>
+      <button class="nav-item" data-view="reports">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z"/><path d="M10 2v3h3M5 8h6M5 11h6"/></svg>报表与 SLA</button>
+      <button class="nav-item" data-view="compliance">
+        <svg class="nav-ico" viewBox="0 0 16 16"><path d="M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4z"/><path d="M6 8.5h4M8 6.5v4"/></svg>合规与流程</button>
+    </nav>
+    <div class="rail-foot">
+      <div class="seal-line"><span class="dot ok"></span>审计链正常</div>
+      <span class="mono">已封存 4 个自然日 · 校验通过</span>
+      <span class="mono">CMI · DICT 运维组</span>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><b>生产环境</b><span class="sep">/</span>全局视图<span class="sep">/</span>2026-12-04 — 12-07</div>
+      <div class="top-actions">
+        <div class="range" id="range">
+          <button data-r="24">24h</button><button data-r="90" class="on">90h</button><button data-r="7">7d</button>
+        </div>
+        <div class="search">⌘K 搜索模型 / 请求 ID / 审计块</div>
+        <div class="bell"><b>4</b> 告警</div>
+        <div class="avatar">TG</div>
+      </div>
+    </header>
+
+    <div class="ledger">
+      <div><span class="k">今日封存</span><span class="v">2026-12-07</span></div>
+      <div><span class="k">链高</span><span class="v">004</span></div>
+      <div><span class="k">Merkle Root</span><span class="v h">9f3c…a41e</span></div>
+      <div><span class="k">签名</span><span class="v">Ed25519 · KMS/audit</span></div>
+      <div><span class="k">存储</span><span class="v">WORM · 保留 365 天</span></div>
+      <div class="ok"><span class="dot ok"></span>校验通过</div>
+    </div>
+
+    <main class="content" id="views"></main>
+  </div>
+</div>
+<script>
+const DATA = {"meta": {"window_start": "2026-12-04 00:00", "window_end": "2026-12-07 18:00", "hours": 90, "clusters": ["th01-local", "th02-local"], "generated": "2026-12-14"}, "summary": {"requests": 59128, "input": 11677881154, "output": 29963534, "cached": 11546504000, "hit": 98.87}, "hourlyCluster": {"labels": ["2026-12-04T00", "2026-12-04T01", "2026-12-04T02", "2026-12-04T03", "2026-12-04T04", "2026-12-04T05", "2026-12-04T06", "2026-12-04T07", "2026-12-04T08", "2026-12-04T09", "2026-12-04T10", "2026-12-04T11", "2026-12-04T12", "2026-12-04T13", "2026-12-04T14", "2026-12-04T15", "2026-12-04T16", "2026-12-04T17", "2026-12-04T18", "2026-12-04T19", "2026-12-04T20", "2026-12-04T21", "2026-12-04T22", "2026-12-04T23", "2026-12-05T00", "2026-12-05T01", "2026-12-05T02", "2026-12-05T03", "2026-12-05T04", "2026-12-05T05", "2026-12-05T06", "2026-12-05T07", "2026-12-05T08", "2026-12-05T09", "2026-12-05T10", "2026-12-05T11", "2026-12-05T12", "2026-12-05T13", "2026-12-05T14", "2026-12-05T15", "2026-12-05T16", "2026-12-05T17", "2026-12-05T18", "2026-12-05T19", "2026-12-05T20", "2026-12-05T21", "2026-12-05T22", "2026-12-05T23", "2026-12-06T00", "2026-12-06T01", "2026-12-06T02", "2026-12-06T03", "2026-12-06T04", "2026-12-06T05", "2026-12-06T06", "2026-12-06T07", "2026-12-06T08", "2026-12-06T09", "2026-12-06T10", "2026-12-06T11", "2026-12-06T12", "2026-12-06T13", "2026-12-06T14", "2026-12-06T15", "2026-12-06T16", "2026-12-06T17", "2026-12-06T18", "2026-12-06T19", "2026-12-06T20", "2026-12-06T21", "2026-12-06T22", "2026-12-06T23", "2026-12-07T00", "2026-12-07T01", "2026-12-07T02", "2026-12-07T03", "2026-12-07T04", "2026-12-07T05", "2026-12-07T06", "2026-12-07T07", "2026-12-07T08", "2026-12-07T09", "2026-12-07T10", "2026-12-07T11", "2026-12-07T12", "2026-12-07T13", "2026-12-07T14", "2026-12-07T15", "2026-12-07T16", "2026-12-07T17"], "th01": {"util": [6.196, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.167, 3.373, 0.748, 2.527, 0.0, 0.0, 21.64, 20.394, 9.175, 7.767, 8.412, 32.779, 29.642, 20.65, 34.65, 25.775, 25.146, 6.998, 9.973, 22.373, 22.754, 35.76, 18.965, 21.827, 9.89, 21.283, 44.525, 39.373, 22.481, 25.823, 7.996, 11.631, 28.744, 19.579, 17.192, 21.398, 6.648, 13.625, 25.448, 2.429, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.521, 0.0, 3.183, 0.842, 0.0, 0.0, 0.0, 0.0, 0.0, 8.133, 17.967, 15.108, 11.452, 1.475, 15.115, 0.838, 14.946, 9.581, 2.027, 9.525, 10.719, 0.0, 0.0, 0.0, 15.685, 9.671, 4.2, 24.198, 33.515, 28.387, 1.677, 2.915, 21.075, 11.806, 19.008, 9.921], "vram": [92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.29, 92.291, 92.291, 92.291, 92.291, 92.293, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295, 92.295], "temp": [34.698, 33.867, 33.856, 33.852, 33.837, 33.877, 33.938, 33.879, 34.048, 34.467, 34.098, 34.306, 33.935, 33.833, 37.604, 37.598, 35.315, 35.608, 35.796, 39.821, 38.781, 37.417, 39.825, 38.229, 38.481, 35.192, 35.523, 37.483, 38.231, 40.015, 37.183, 37.712, 35.733, 37.448, 41.696, 41.196, 37.965, 38.535, 35.198, 36.077, 39.469, 36.983, 36.888, 37.369, 34.983, 36.538, 38.215, 34.362, 33.935, 34.021, 33.871, 33.844, 33.998, 33.852, 34.329, 33.933, 34.312, 33.967, 33.85, 33.871, 33.894, 33.862, 33.877, 35.242, 36.74, 36.494, 35.817, 34.192, 36.54, 33.875, 36.708, 35.729, 34.573, 35.41, 35.721, 33.888, 33.894, 33.802, 36.446, 35.45, 34.492, 37.819, 39.544, 38.377, 34.142, 34.358, 37.515, 35.648, 37.152, 35.94], "power": [275.858, 241.273, 241.292, 241.292, 241.267, 241.277, 241.34, 241.294, 249.881, 260.594, 245.096, 256.76, 241.408, 241.308, 385.66, 373.846, 297.715, 293.288, 300.619, 446.637, 425.902, 377.519, 461.292, 396.01, 410.565, 290.242, 302.356, 374.76, 390.035, 453.033, 345.469, 376.206, 299.052, 371.102, 523.081, 500.56, 385.844, 397.05, 289.7, 318.994, 417.923, 356.244, 345.006, 364.102, 282.06, 335.104, 399.802, 253.54, 241.402, 241.433, 241.312, 241.287, 241.381, 241.292, 262.471, 241.421, 264.717, 246.073, 241.335, 241.319, 241.325, 241.327, 241.3, 289.044, 351.254, 342.827, 309.631, 251.496, 335.8, 245.565, 338.154, 304.16, 258.356, 295.075, 302.269, 241.333, 241.306, 241.285, 337.194, 298.869, 265.358, 389.938, 450.448, 419.492, 251.512, 255.048, 380.798, 311.648, 360.358, 309.335]}, "th02": {"util": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.41, 0.0, 0.223, 4.125, 3.429, 9.969, 8.756, 8.51, 4.994, 7.21, 5.496, 3.392, 1.025, 0.0, 0.0, 0.0, 3.821, 0.475, 0.0, 0.0, 0.0, 0.0, 0.0, 0.135, 0.0, 0.217, 0.673, 3.708, 0.515, 1.673, 6.044, 7.81, 6.715, 4.102, 1.615, 5.708, 5.888, 6.927, 2.04, 3.781, 0.463, 0.212, 0.0, 2.177, 0.877, 3.337, 2.046, 0.94, 0.863, 0.202, 0.0, 0.0, 0.725, 2.3, 2.042, 0.217, 11.042, 4.852, 0.0, 0.252, 1.89, 1.569, 1.21, 1.435, 9.633, 2.733, 2.64, 1.752, 0.544, 1.025, 1.2, 3.385, 2.048, 1.892, 1.775, 5.275, 2.75, 3.24, 2.163, 4.565, 6.806, 4.923, 10.254], "vram": [91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.441, 91.55, 91.424, 91.429, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.42, 91.421, 91.421, 91.439, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 91.469, 89.657, 91.598], "temp": [34.517, 34.535, 34.556, 34.598, 34.648, 34.573, 34.763, 34.65, 34.658, 34.665, 35.492, 35.34, 36.365, 35.875, 36.231, 35.531, 35.771, 35.752, 35.352, 34.827, 34.75, 34.765, 34.685, 35.344, 34.698, 34.798, 34.871, 34.819, 34.856, 34.773, 34.862, 34.842, 34.79, 34.885, 35.394, 34.921, 35.185, 35.823, 36.129, 35.833, 35.45, 34.971, 35.744, 35.708, 35.935, 35.217, 35.446, 34.962, 34.913, 34.74, 35.006, 34.733, 35.273, 34.915, 34.865, 34.794, 34.69, 34.6, 34.679, 34.744, 35.006, 34.965, 34.744, 36.571, 35.475, 34.719, 34.692, 35.025, 35.015, 34.898, 34.952, 36.367, 35.177, 35.106, 34.929, 34.775, 34.871, 34.84, 35.252, 35.025, 34.837, 35.013, 35.617, 35.196, 35.256, 34.942, 35.594, 35.752, 35.442, 36.473], "power": [234.373, 234.396, 235.019, 234.412, 234.377, 234.371, 234.419, 235.431, 234.4, 235.144, 263.504, 256.321, 294.546, 283.96, 286.204, 264.525, 273.598, 270.665, 256.227, 240.727, 234.662, 234.533, 234.496, 256.756, 237.25, 235.162, 234.515, 234.471, 234.485, 234.452, 234.787, 234.448, 235.244, 239.815, 257.685, 237.548, 242.185, 271.921, 282.14, 272.704, 259.621, 246.125, 271.835, 272.8, 277.596, 246.45, 257.29, 238.562, 235.396, 234.942, 244.61, 240.302, 246.181, 242.842, 237.844, 240.954, 235.581, 234.408, 234.404, 236.919, 246.615, 246.598, 235.76, 302.427, 262.527, 234.448, 237.244, 244.619, 245.59, 246.115, 240.202, 292.506, 251.233, 251.4, 242.392, 238.544, 238.44, 243.09, 252.61, 245.55, 243.529, 243.213, 271.869, 250.75, 253.083, 244.773, 264.617, 270.023, 263.012, 297.59]}}, "modelHourly": {"labels": ["2026-12-04T00", "2026-12-04T01", "2026-12-04T02", "2026-12-04T03", "2026-12-04T04", "2026-12-04T05", "2026-12-04T06", "2026-12-04T07", "2026-12-04T08", "2026-12-04T09", "2026-12-04T10", "2026-12-04T11", "2026-12-04T12", "2026-12-04T13", "2026-12-04T14", "2026-12-04T15", "2026-12-04T16", "2026-12-04T17", "2026-12-04T18", "2026-12-04T19", "2026-12-04T20", "2026-12-04T21", "2026-12-04T22", "2026-12-04T23", "2026-12-05T00", "2026-12-05T01", "2026-12-05T02", "2026-12-05T03", "2026-12-05T04", "2026-12-05T05", "2026-12-05T06", "2026-12-05T07", "2026-12-05T08", "2026-12-05T09", "2026-12-05T10", "2026-12-05T11", "2026-12-05T12", "2026-12-05T13", "2026-12-05T14", "2026-12-05T15", "2026-12-05T16", "2026-12-05T17", "2026-12-05T18", "2026-12-05T19", "2026-12-05T20", "2026-12-05T21", "2026-12-05T22", "2026-12-05T23", "2026-12-06T00", "2026-12-06T01", "2026-12-06T02", "2026-12-06T03", "2026-12-06T04", "2026-12-06T05", "2026-12-06T06", "2026-12-06T07", "2026-12-06T08", "2026-12-06T09", "2026-12-06T10", "2026-12-06T11", "2026-12-06T12", "2026-12-06T13", "2026-12-06T14", "2026-12-06T15", "2026-12-06T16", "2026-12-06T17", "2026-12-06T18", "2026-12-06T19", "2026-12-06T20", "2026-12-06T21", "2026-12-06T22", "2026-12-06T23", "2026-12-07T00", "2026-12-07T01", "2026-12-07T02", "2026-12-07T03", "2026-12-07T04", "2026-12-07T05", "2026-12-07T06", "2026-12-07T07", "2026-12-07T08", "2026-12-07T09", "2026-12-07T10", "2026-12-07T11", "2026-12-07T12", "2026-12-07T13", "2026-12-07T14", "2026-12-07T15", "2026-12-07T16", "2026-12-07T17"], "series": {"kimi-k31": {"ttft": [1.095, null, null, null, null, null, null, null, 1.211, 0.592, 0.753, 0.717, 0.095, 0.435, 1.419, 1.107, 1.139, 0.975, 1.456, 1.459, 1.128, 1.312, 1.65, 1.415, 1.109, 0.859, 1.419, 1.177, 1.075, 1.063, 0.993, 1.22, 1.218, 1.435, 1.412, 1.57, 1.69, 1.77, 0.877, 1.332, 1.262, 0.769, 1.127, 1.326, 1.126, 2.307, 1.171, 0.853, 0.097, null, null, null, null, null, 1.632, 0.655, 0.423, 0.458, null, null, null, null, null, 1.699, 1.066, 1.542, 1.063, 2.052, 2.109, 2.606, 1.341, 0.975, 0.875, 2.085, 1.091, null, null, null, 1.09, 0.684, 0.594, 1.471, 2.112, 2.115, 1.196, 1.562, 1.277, 1.317, 1.13, 1.112], "rpm": [1.236, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.182, 0.673, 0.509, 0.527, 0.018, 0.018, 2.982, 6.382, 2.582, 2.382, 3.236, 10.927, 10.164, 4.964, 13.527, 7.073, 8.455, 3.036, 2.909, 8.382, 10.091, 14.109, 10.273, 6.127, 2.691, 6.273, 16.273, 15.764, 9.855, 2.455, 0.945, 2.618, 6.655, 1.818, 3.727, 2.855, 1.0, 2.055, 4.764, 0.818, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.327, 0.345, 0.691, 0.073, 0.0, 0.0, 0.0, 0.0, 0.0, 0.909, 2.636, 2.491, 2.927, 0.636, 5.436, 0.164, 5.8, 2.582, 2.545, 3.0, 2.364, 0.0, 0.0, 0.0, 3.036, 2.655, 0.709, 4.036, 4.345, 3.655, 0.4, 0.673, 6.291, 3.327, 5.309, 4.309], "tok": [2531.425, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 185.807, 823.537, 178.795, 350.169, 0.022, 13.778, 3340.007, 13170.774, 6186.984, 4525.117, 8610.708, 39965.813, 39185.47, 20092.584, 48191.823, 19611.611, 28882.648, 11437.791, 12700.71, 33483.663, 44991.004, 59965.156, 43910.457, 13873.09, 4876.245, 26727.245, 60449.957, 61221.667, 39416.02, 4635.789, 1595.947, 3576.724, 7936.817, 2390.164, 6383.559, 6639.447, 2796.613, 7154.335, 8390.39, 1529.39, 0.042, 0.0, 0.0, 0.0, 0.0, 0.0, 366.739, 436.85, 997.645, 151.332, 0.0, 0.0, 0.0, 0.0, 0.0, 1064.118, 5502.803, 4666.828, 4014.365, 3393.218, 46299.334, 1559.376, 30422.698, 4653.041, 6158.303, 11089.809, 3203.449, 0.0, 0.0, 0.0, 4101.607, 5118.329, 996.97, 10110.906, 14738.914, 11802.777, 855.344, 1617.993, 14869.417, 6295.196, 9236.417, 9011.523]}, "deepseek-v4.1-flash-1027": {"ttft": [0.363, 0.347, 0.261, 0.434, 0.433, 0.434, 0.435, 0.502, 0.475, 0.236, 0.359, 0.59, 0.27, 0.566, 0.514, 0.298, 0.454, 0.673, 0.496, 1.274, 1.161, 0.443, 0.443, 0.577, 0.467, 0.506, 0.444, 0.297, 0.315, 0.445, 0.671, 0.31, 0.597, 0.663, 0.869, 0.864, 0.594, 0.86, 0.707, 0.755, 0.701, 0.823, 0.755, 0.844, 0.617, 0.723, 0.781, 0.771, 0.598, 0.612, 0.761, 0.639, 0.948, 0.699, 0.782, 0.72, 0.697, 0.295, 0.221, 0.944, 0.786, 0.757, 0.534, 0.221, 0.222, 0.579, 0.658, 0.716, 0.673, 0.79, 0.609, 0.685, 1.164, 1.27, 1.16, 0.619, 0.776, 1.166, 0.735, 0.963, 0.756, 0.678, 0.824, 0.545, 0.797, 0.771, 0.746, 0.929, 0.792, 0.745], "rpm": [0.145, 0.182, 0.509, 0.036, 0.073, 0.073, 0.073, 0.491, 0.6, 0.691, 2.091, 2.691, 0.364, 2.291, 4.545, 2.636, 4.709, 5.218, 8.309, 0.636, 0.127, 0.109, 0.073, 4.0, 2.418, 1.255, 0.073, 0.091, 0.091, 0.073, 1.927, 0.109, 0.764, 2.545, 1.455, 4.545, 10.582, 12.582, 8.473, 11.091, 6.218, 11.636, 12.582, 10.182, 6.582, 5.891, 11.164, 6.473, 0.509, 0.982, 10.855, 5.473, 14.509, 8.8, 7.836, 6.382, 1.2, 0.109, 0.073, 2.309, 8.691, 13.4, 1.236, 0.073, 0.073, 0.2, 3.436, 10.545, 9.109, 12.473, 6.545, 16.2, 11.764, 17.745, 7.382, 2.236, 8.727, 11.564, 16.327, 12.436, 12.891, 14.436, 24.564, 10.836, 21.673, 9.164, 16.673, 15.818, 19.418, 16.327], "tok": [175.686, 166.905, 448.665, 58.327, 146.874, 118.667, 119.818, 1308.33, 611.324, 383.355, 2333.998, 5562.058, 335.924, 5021.841, 7980.966, 2641.698, 12690.667, 15163.373, 12493.848, 1237.923, 320.783, 187.916, 172.977, 11151.805, 4106.805, 3059.686, 143.0, 144.173, 145.71, 146.452, 6585.872, 186.034, 3303.512, 10017.226, 8776.74, 21464.276, 29514.763, 45615.305, 32912.889, 39339.566, 21695.189, 45776.096, 41427.564, 43596.019, 20622.221, 21053.804, 43918.084, 31184.245, 2697.043, 3944.134, 43237.043, 22050.006, 61931.769, 31422.614, 29138.733, 27644.369, 4678.723, 94.55, 80.349, 11121.94, 30561.039, 51621.63, 3978.382, 69.599, 70.749, 918.06, 12648.455, 40104.191, 35972.83, 52139.27, 23096.03, 51897.115, 44406.072, 84356.407, 38597.803, 10319.733, 34694.093, 66551.469, 59492.745, 55112.185, 56979.493, 60961.684, 81654.974, 28448.865, 83005.685, 36562.494, 50519.148, 56387.771, 58256.869, 49819.012]}, "glm5.3": {"ttft": [null, null, null, null, null, null, null, null, null, null, 3.159, 0.612, 0.418, 0.488, 0.491, 0.454, 0.423, 0.506, 0.253, 0.392, null, null, null, 0.63, null, null, null, null, null, null, null, null, null, 0.405, 0.422, null, 1.058, 0.599, 0.53, 0.384, 0.591, null, 0.533, 0.661, 0.791, 0.302, 0.319, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0.487, 0.556, null, null, null, null, 0.566, null, 0.552, 0.679, null, null, null, null, null, null, null, null, null, 28.205, 2.021, null, null, 0.153, 0.601, 0.246, 0.84], "rpm": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.291, 1.382, 10.945, 13.818, 15.618, 16.236, 7.473, 3.127, 1.418, 1.109, 0.0, 0.0, 0.0, 1.455, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.709, 3.8, 0.0, 0.236, 4.291, 6.6, 3.4, 4.436, 0.0, 1.473, 4.436, 6.418, 1.327, 1.909, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.855, 8.909, 0.0, 0.0, 0.0, 0.0, 0.145, 0.0, 8.818, 0.255, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.036, 0.673, 0.0, 0.0, 0.036, 0.2, 0.038, 1.673], "tok": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 279.662, 1138.319, 14114.906, 27482.023, 21386.961, 28337.198, 9897.041, 6456.581, 1659.463, 1740.638, 0.0, 0.0, 0.0, 2020.77, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 525.175, 5901.461, 0.0, 192.03, 13741.352, 12631.14, 4499.745, 12746.735, 0.0, 1654.735, 13895.093, 26006.97, 1045.306, 1892.725, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 12852.583, 27751.75, 0.0, 0.0, 0.0, 0.0, 68.457, 0.0, 21491.536, 1017.823, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 426.384, 8649.835, 0.0, 0.0, 12.309, 63.895, 0.017, 2817.195]}}}, "usageHourly": {"labels": ["2026-12-04T00", "2026-12-04T01", "2026-12-04T02", "2026-12-04T03", "2026-12-04T04", "2026-12-04T05", "2026-12-04T06", "2026-12-04T07", "2026-12-04T08", "2026-12-04T09", "2026-12-04T10", "2026-12-04T11", "2026-12-04T12", "2026-12-04T13", "2026-12-04T14", "2026-12-04T15", "2026-12-04T16", "2026-12-04T17", "2026-12-04T18", "2026-12-04T19", "2026-12-04T20", "2026-12-04T21", "2026-12-04T22", "2026-12-04T23", "2026-12-05T00", "2026-12-05T01", "2026-12-05T02", "2026-12-05T03", "2026-12-05T04", "2026-12-05T05", "2026-12-05T06", "2026-12-05T07", "2026-12-05T08", "2026-12-05T09", "2026-12-05T10", "2026-12-05T11", "2026-12-05T12", "2026-12-05T13", "2026-12-05T14", "2026-12-05T15", "2026-12-05T16", "2026-12-05T17", "2026-12-05T18", "2026-12-05T19", "2026-12-05T20", "2026-12-05T21", "2026-12-05T22", "2026-12-05T23", "2026-12-06T00", "2026-12-06T01", "2026-12-06T02", "2026-12-06T03", "2026-12-06T04", "2026-12-06T05", "2026-12-06T06", "2026-12-06T07", "2026-12-06T08", "2026-12-06T09", "2026-12-06T10", "2026-12-06T11", "2026-12-06T12", "2026-12-06T13", "2026-12-06T14", "2026-12-06T15", "2026-12-06T16", "2026-12-06T17", "2026-12-06T18", "2026-12-06T19", "2026-12-06T20", "2026-12-06T21", "2026-12-06T22", "2026-12-06T23", "2026-12-07T00", "2026-12-07T01", "2026-12-07T02", "2026-12-07T03", "2026-12-07T04", "2026-12-07T05", "2026-12-07T06", "2026-12-07T07", "2026-12-07T08", "2026-12-07T09", "2026-12-07T10", "2026-12-07T11", "2026-12-07T12", "2026-12-07T13", "2026-12-07T14", "2026-12-07T15", "2026-12-07T16", "2026-12-07T17"], "kimi-k31_req": [68, 0, 0, 0, 0, 0, 0, 0, 14, 37, 31, 29, 1, 1, 185, 385, 150, 149, 207, 646, 609, 289, 822, 424, 481, 186, 182, 500, 600, 836, 628, 362, 160, 397, 979, 975, 564, 158, 52, 161, 409, 98, 233, 164, 61, 127, 292, 42, 1, 0, 0, 0, 0, 0, 27, 13, 42, 5, 0, 0, 0, 0, 0, 57, 155, 150, 179, 39, 324, 6, 361, 159, 150, 178, 140, 0, 0, 0, 178, 170, 44, 245, 264, 221, 31, 37, 384, 201, 315, 255], "kimi-k31_tok": [8182, 0, 0, 0, 0, 0, 0, 0, 819, 2694, 698, 1320, 0, 58, 13209, 47430, 21138, 16309, 31833, 146068, 140099, 70456, 174896, 73320, 99866, 40656, 48933, 123473, 162164, 212970, 162318, 44843, 17605, 99719, 216740, 225298, 133208, 15949, 5412, 13502, 28375, 8087, 23413, 23394, 9044, 25958, 30468, 4670, 0, 0, 0, 0, 0, 0, 2276, 678, 3379, 529, 0, 0, 0, 0, 0, 4366, 19292, 17491, 14102, 12328, 171453, 1629, 107068, 16023, 23326, 37998, 11630, 0, 0, 0, 14762, 18017, 3810, 35717, 54217, 40676, 4327, 4548, 53183, 22228, 33215, 33637], "deepseek-v4.1-flash-1027_req": [8, 10, 32, 2, 4, 4, 4, 29, 34, 39, 132, 173, 22, 147, 275, 149, 276, 325, 472, 37, 9, 6, 4, 238, 151, 72, 4, 5, 5, 4, 118, 6, 44, 157, 98, 258, 659, 740, 514, 662, 375, 696, 728, 607, 413, 341, 688, 373, 33, 106, 616, 338, 882, 523, 459, 381, 69, 6, 4, 132, 550, 773, 68, 4, 4, 20, 231, 627, 538, 747, 382, 970, 695, 1063, 423, 140, 538, 678, 979, 772, 770, 837, 1489, 645, 1306, 540, 1015, 938, 1155, 984], "deepseek-v4.1-flash-1027_tok": [738, 643, 1713, 245, 494, 498, 503, 4801, 1970, 1544, 8446, 19999, 1321, 20066, 27488, 8697, 47172, 54165, 45161, 4307, 1205, 789, 581, 41372, 14648, 10940, 601, 605, 612, 615, 22441, 781, 11179, 37223, 31555, 74015, 115449, 162693, 120721, 139341, 80170, 170643, 141591, 163000, 76290, 75015, 163077, 105859, 9205, 30869, 135518, 80296, 222294, 111935, 107977, 97004, 17079, 397, 270, 40927, 121808, 175598, 13376, 292, 297, 5607, 46204, 149664, 124086, 184698, 78679, 192376, 155721, 311838, 131484, 38077, 135909, 228256, 209479, 201906, 207808, 208052, 299544, 105180, 299392, 131061, 179946, 202305, 208102, 173901], "glm5.3_req": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 88, 667, 834, 939, 965, 462, 184, 85, 69, 0, 0, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 222, 0, 29, 251, 409, 204, 251, 0, 85, 269, 378, 83, 109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 415, 536, 0, 0, 0, 0, 9, 0, 541, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 40, 0, 0, 2, 11, 4, 97], "glm5.3_tok": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1131, 4577, 52181, 101158, 76339, 100389, 36059, 22493, 6107, 6432, 0, 0, 0, 6875, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2771, 20146, 0, 1943, 48409, 46906, 15842, 43673, 0, 6027, 50650, 92148, 3860, 6720, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45649, 99858, 0, 0, 0, 0, 178, 0, 78432, 1954, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1791, 31791, 0, 0, 45, 251, 0, 10075]}, "daily": [{"date": "2026-12-04", "cluster": "th01-local", "model": "kimi-k31", "requests": 4047, "input": 746005243, "output": 2525212, "cached": 726095872, "hit": 97.33}, {"date": "2026-12-04", "cluster": "th02-local", "model": "deepseek-v4.1-flash-1027", "requests": 2431, "input": 292114114, "output": 1804735, "cached": 284151168, "hit": 97.27}, {"date": "2026-12-04", "cluster": "th02-local", "model": "glm5.3", "requests": 4398, "input": 412591206, "output": 1150508, "cached": 408584960, "hit": 99.03}, {"date": "2026-12-05", "cluster": "th01-local", "model": "kimi-k31", "requests": 8647, "input": 1770440071, "output": 5623699, "cached": 1730508800, "hit": 97.74}, {"date": "2026-12-05", "cluster": "th02-local", "model": "deepseek-v4.1-flash-1027", "requests": 7718, "input": 1716047635, "output": 3017137, "cached": 1709639296, "hit": 99.63}, {"date": "2026-12-05", "cluster": "th02-local", "model": "glm5.3", "requests": 2339, "input": 337994423, "output": 1098941, "cached": 336329920, "hit": 99.51}, {"date": "2026-12-06", "cluster": "th01-local", "model": "kimi-k31", "requests": 1518, "input": 369569472, "output": 1044716, "cached": 361306112, "hit": 97.76}, {"date": "2026-12-06", "cluster": "th02-local", "model": "deepseek-v4.1-flash-1027", "requests": 8463, "input": 1943023064, "output": 3433263, "cached": 1936550912, "hit": 99.67}, {"date": "2026-12-06", "cluster": "th02-local", "model": "glm5.3", "requests": 1501, "input": 223487247, "output": 629969, "cached": 222434816, "hit": 99.53}, {"date": "2026-12-07", "cluster": "th01-local", "model": "kimi-k31", "requests": 2834, "input": 391363163, "output": 2137131, "cached": 375066624, "hit": 95.84}, {"date": "2026-12-07", "cluster": "th02-local", "model": "deepseek-v4.1-flash-1027", "requests": 15068, "input": 3429617052, "output": 7220396, "cached": 3411390848, "hit": 99.47}, {"date": "2026-12-07", "cluster": "th02-local", "model": "glm5.3", "requests": 164, "input": 45628464, "output": 277827, "cached": 44444672, "hit": 97.41}], "gpus": [{"cluster": "th01-local", "idx": 0, "util": 11.18, "utilPeak": 88.0, "temp": 36.4, "tempPeak": 58.0, "power": 0.312, "powerPeak": 1.055}, {"cluster": "th01-local", "idx": 1, "util": 11.17, "utilPeak": 89.0, "temp": 34.8, "tempPeak": 56.0, "power": 0.31, "powerPeak": 1.064}, {"cluster": "th01-local", "idx": 2, "util": 11.18, "utilPeak": 89.0, "temp": 34.7, "tempPeak": 54.0, "power": 0.311, "powerPeak": 1.057}, {"cluster": "th01-local", "idx": 3, "util": 11.07, "utilPeak": 88.0, "temp": 37.5, "tempPeak": 58.0, "power": 0.308, "powerPeak": 1.061}, {"cluster": "th01-local", "idx": 4, "util": 11.23, "utilPeak": 89.0, "temp": 37.2, "tempPeak": 58.0, "power": 0.313, "powerPeak": 1.059}, {"cluster": "th01-local", "idx": 5, "util": 11.16, "utilPeak": 89.0, "temp": 33.3, "tempPeak": 51.0, "power": 0.305, "powerPeak": 1.057}, {"cluster": "th01-local", "idx": 6, "util": 11.28, "utilPeak": 88.0, "temp": 35.6, "tempPeak": 55.0, "power": 0.315, "powerPeak": 1.06}, {"cluster": "th01-local", "idx": 7, "util": 11.26, "utilPeak": 89.0, "temp": 37.2, "tempPeak": 57.0, "power": 0.315, "powerPeak": 1.075}, {"cluster": "th02-local", "idx": 0, "util": 1.66, "utilPeak": 93.0, "temp": 36.1, "tempPeak": 64.0, "power": 0.242, "powerPeak": 1.068}, {"cluster": "th02-local", "idx": 1, "util": 1.67, "utilPeak": 94.0, "temp": 33.2, "tempPeak": 57.0, "power": 0.241, "powerPeak": 1.069}, {"cluster": "th02-local", "idx": 2, "util": 1.75, "utilPeak": 95.0, "temp": 33.8, "tempPeak": 59.0, "power": 0.25, "powerPeak": 1.063}, {"cluster": "th02-local", "idx": 3, "util": 1.75, "utilPeak": 94.0, "temp": 36.9, "tempPeak": 66.0, "power": 0.251, "powerPeak": 1.065}, {"cluster": "th02-local", "idx": 4, "util": 1.85, "utilPeak": 95.0, "temp": 35.6, "tempPeak": 65.0, "power": 0.247, "powerPeak": 1.047}, {"cluster": "th02-local", "idx": 5, "util": 1.85, "utilPeak": 93.0, "temp": 34.1, "tempPeak": 60.0, "power": 0.239, "powerPeak": 1.035}, {"cluster": "th02-local", "idx": 6, "util": 4.87, "utilPeak": 87.0, "temp": 33.8, "tempPeak": 51.0, "power": 0.266, "powerPeak": 1.0}, {"cluster": "th02-local", "idx": 7, "util": 4.65, "utilPeak": 89.0, "temp": 37.4, "tempPeak": 54.0, "power": 0.258, "powerPeak": 0.96}], "latency": [{"metric": "端到端时延 (E2E)", "p50": "1.3144", "p90": "6.0808", "p95": "9.6977", "p99": "26.2851", "mean": "2.9509"}, {"metric": "首 Token 时延 (TTFT)", "p50": "0.4955", "p90": "0.9089", "p95": "1.1614", "p99": "2.3346", "mean": "0.5687"}, {"metric": "Token 间时延 (ITL)", "p50": "0.0137", "p90": "0.0228", "p95": "0.0239", "p99": "0.0248", "mean": "0.0123"}, {"metric": "每输出 Token 时延 (TPOT)", "p50": "0.0059", "p90": "0.015", "p95": "0.02", "p99": "0.024", "mean": "0.0044"}, {"metric": "排队时间", "p50": "0.1504", "p90": "0.2708", "p95": "0.2858", "p99": "0.2978", "mean": "0.0345"}], "requests": [{"id": "a8f2bb05", "model": "deepseek-v4.1-flash-1027", "cluster": "th02-local", "key": "deepseek-v4.1-flash-1027-inference", "inTok": 108039, "outTok": 7, "cached": 107520, "ttft": 274, "dur": 0.28, "ok": true, "time": "22:03:35"}, {"id": "a54bfc92", "model": "deepseek-v4.1-flash-1027", "cluster": "th02-local", "key": "deepseek-v4.1-flash-1027-inference", "inTok": 107564, "outTok": 59, "cached": 107392, "ttft": 271, "dur": 0.31, "ok": true, "time": "22:03:25"}, {"id": "5b2df3c9", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 53126, "outTok": 2997, "cached": 50688, "ttft": 209, "dur": 8.4, "ok": true, "time": "21:57:22"}, {"id": "3d3cde68", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 52612, "outTok": 1000, "cached": 50688, "ttft": 194, "dur": 3.27, "ok": true, "time": "21:57:10"}, {"id": "f8a6c056", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 52342, "outTok": 240, "cached": 50688, "ttft": 193, "dur": 0.61, "ok": true, "time": "21:57:05"}, {"id": "fc34e2de", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 52191, "outTok": 107, "cached": 50688, "ttft": 188, "dur": 0.38, "ok": true, "time": "21:57:01"}, {"id": "6c0b42fb", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 52059, "outTok": 109, "cached": 50688, "ttft": 189, "dur": 0.36, "ok": true, "time": "21:56:59"}, {"id": "680ee62a", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 51893, "outTok": 423, "cached": 50688, "ttft": 198, "dur": 1.4, "ok": true, "time": "21:56:56"}, {"id": "8e325fc7", "model": "glm5.3", "cluster": "th02-local", "key": "glm5.3-inference", "inTok": 51396, "outTok": 825, "cached": 50688, "ttft": 182, "dur": 2.52, "ok": true, "time": "21:56:50"}]};
+</script>
+<script>
+/* ================= architecture topology ================= */
+const B300_SVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAwIiBoZWlnaHQ9IjE2MDAiIHZpZXdCb3g9IjAgMCAyNDAwIDE2MDAiIHJvbGU9ImltZyI+CjxkZWZzPgogIDxwYXR0ZXJuIGlkPSJncmlkIiB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgPHBhdGggZD0iTTI0IDAgTDAgMCAwIDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNEQ0UzRUMiIHN0cm9rZS13aWR0aD0iMC43IiBvcGFjaXR5PSIwLjU1Ii8+CiAgPC9wYXR0ZXJuPgogIDxtYXJrZXIgaWQ9Im1BcnJvdyIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8iPgogICAgPHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjNzZCOTAwIi8+CiAgPC9tYXJrZXI+CjwvZGVmcz4KPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjI0MDAiIGhlaWdodD0iMTYwMCIgcng9IjAiIGZpbGw9IiNGM0Y2RkEiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+CjxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyNDAwIiBoZWlnaHQ9IjgiIHJ4PSIwIiBmaWxsPSIjNzZCOTAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPgo8cmVjdCB4PSIwIiB5PSI4IiB3aWR0aD0iMjQwMCIgaGVpZ2h0PSIxNDIiIHJ4PSIwIiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPgo8dGV4dCB4PSI0OCIgeT0iNDAiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM3NkI5MDAiIGxldHRlci1zcGFjaW5nPSIxLjciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5OVklESUEgQUkgSU5GUkFTVFJVQ1RVUkUgwrcg6YOo572y5Y+C6ICD5p625p6EPC90ZXh0Pgo8dGV4dCB4PSI0OCIgeT0iODQiIGZvbnQtc2l6ZT0iMzQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4yLU5vZGUg5Y+M6IqC54K5IEIzMDAg55Sf5Lqn6ZuG576kPC90ZXh0Pgo8dGV4dCB4PSI0OCIgeT0iMTE4IiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+SW5maW5pQmFuZCBYRFIgODAwRyDCtyDljZXlsYIgTGVhZiDpnZ7pmLvloZ4gwrcgUmFpbC1PcHRpbWl6ZWQgwrcgMTYgw5cgQjMwMCAyODhHQjwvdGV4dD4KPHJlY3QgeD0iMTYzMCIgeT0iMzAiIHdpZHRoPSIxODAiIGhlaWdodD0iMzQiIHJ4PSIxNyIgZmlsbD0iI0YwRjdFNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48dGV4dCB4PSIxNzIwLjAiIHk9IjUyLjUiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM0MTY2MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4xNiBHUFVzPC90ZXh0Pgo8cmVjdCB4PSIxODI0IiB5PSIzMCIgd2lkdGg9IjI1MCIgaGVpZ2h0PSIzNCIgcng9IjE3IiBmaWxsPSIjRUVGM0ZCIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjE5NDkuMCIgeT0iNTIuNSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzBCMkU1OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjQsMjk3LjUgR2lCIEhCTTNlPC90ZXh0Pgo8cmVjdCB4PSIyMDg4IiB5PSIzMCIgd2lkdGg9IjI2NCIgaGVpZ2h0PSIzNCIgcng9IjE3IiBmaWxsPSIjRUVGM0ZCIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjIyMjAuMCIgeT0iNTIuNSIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzBCMkU1OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjEyLjggVGIvcyDms6jlhaXluKblrr08L3RleHQ+CjxyZWN0IHg9IjE2MzAiIHk9Ijc0IiB3aWR0aD0iMjIwIiBoZWlnaHQ9IjM0IiByeD0iMTciIGZpbGw9IiNFRUYzRkIiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHRleHQgeD0iMTc0MC4wIiB5PSI5Ni41IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMEIyRTU5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+MiDDlyA4MDBHIExlYWY8L3RleHQ+CjxyZWN0IHg9IjE4NjQiIHk9Ijc0IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjM0IiByeD0iMTciIGZpbGw9IiNGMEY3RTYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHRleHQgeD0iMTk2OS4wIiB5PSI5Ni41IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNDE2NjAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+MTYgw5cgODAwRyDkuIrooYw8L3RleHQ+CjxyZWN0IHg9IjIwODgiIHk9Ijc0IiB3aWR0aD0iMjY0IiBoZWlnaHQ9IjM0IiByeD0iMTciIGZpbGw9IiNGMEY3RTYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHRleHQgeD0iMjIyMC4wIiB5PSI5Ni41IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNDE2NjAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+Mi4zIFRCIC8g6IqC54K5PC90ZXh0Pgo8cmVjdCB4PSI0OCIgeT0iMTcwIiB3aWR0aD0iMjMwNCIgaGVpZ2h0PSI4MDAiIHJ4PSIxMiIgZmlsbD0iI0Y0RjZGQSIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEuMiIgb3BhY2l0eT0iMSIvPgo8cmVjdCB4PSI0OSIgeT0iMTcxIiB3aWR0aD0iMjMwMiIgaGVpZ2h0PSI3OTgiIHJ4PSIxMSIgZmlsbD0idXJsKCNncmlkKSIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjAuNSIvPgo8dGV4dCB4PSI3MiIgeT0iMjAyIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+6ZuG576k5ouT5omRIMK3IOWPjOiKgueCueS4jiBJbmZpbmlCYW5kIEZhYnJpYzwvdGV4dD4KPHJlY3QgeD0iOTgwIiB5PSIyMjAiIHdpZHRoPSI0NDAiIGhlaWdodD0iNzYiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNCOUMwQ0MiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC43NSIgc3Ryb2tlLWRhc2hhcnJheT0iNSA0Ii8+Cjx0ZXh0IHg9IjEyMDAiIHk9IjI0OCIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzVDNjY3NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPlNwaW5lIOmihOeVmTwvdGV4dD4KPHRleHQgeD0iMTIwMCIgeT0iMjcwIiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM4QThGOTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7iiaUgNCDoioLngrnml7blop7orr4gMiDlj7DvvIzkv53mjIEgMToxIOmdnumYu+WhnjwvdGV4dD4KPHJlY3QgeD0iMzAwIiB5PSIzNDAiIHdpZHRoPSI1NjAiIGhlaWdodD0iMTEwIiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48dGV4dCB4PSIzMTgiIHk9IjM2NiIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkxlYWYtMDEgwrcgODAwRyBJQjwvdGV4dD48dGV4dCB4PSIzMTgiIHk9IjM4NiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjMyIMOXIDgwMEcgT1NGUCDCtyDlt7LnlKggOCDCtyDkvZkgMjQ8L3RleHQ+PHRleHQgeD0iMzE4IiB5PSI0MDQiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzhBOEY5OSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPlJhaWwtT3B0aW1pemVkIMK3IOmdnumYu+WhniAxOjE8L3RleHQ+PHJlY3QgeD0iMzE4IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMzQwIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMzYyIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMzg0IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDA2IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDI4IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDUwIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDcyIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDk0IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNFM0U4RUYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNTE2IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNFM0U4RUYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNTM4IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNFM0U4RUYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iNTYwIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNFM0U4RUYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+CjxyZWN0IHg9IjE1NDAiIHk9IjM0MCIgd2lkdGg9IjU2MCIgaGVpZ2h0PSIxMTAiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNCOUMwQ0MiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjE1NTgiIHk9IjM2NiIgZm9udC1zaXplPSIxNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkxlYWYtMDIgwrcgODAwRyBJQjwvdGV4dD48dGV4dCB4PSIxNTU4IiB5PSIzODYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4zMiDDlyA4MDBHIE9TRlAgwrcg5bey55SoIDggwrcg5L2ZIDI0PC90ZXh0Pjx0ZXh0IHg9IjE1NTgiIHk9IjQwNCIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjOEE4Rjk5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+UmFpbC1PcHRpbWl6ZWQgwrcg6Z2e6Zi75aGeIDE6MTwvdGV4dD48cmVjdCB4PSIxNTU4IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTU4MCIgeT0iNDE0IiB3aWR0aD0iMTYiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjNzZCOTAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE2MDIiIHk9IjQxNCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iIzc2QjkwMCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxNjI0IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTY0NiIgeT0iNDE0IiB3aWR0aD0iMTYiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjNzZCOTAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE2NjgiIHk9IjQxNCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iIzc2QjkwMCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxNjkwIiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTcxMiIgeT0iNDE0IiB3aWR0aD0iMTYiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjNzZCOTAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE3MzQiIHk9IjQxNCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iI0UzRThFRiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxNzU2IiB5PSI0MTQiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNFM0U4RUYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTc3OCIgeT0iNDE0IiB3aWR0aD0iMTYiIGhlaWdodD0iMTIiIHJ4PSIyIiBmaWxsPSIjRTNFOEVGIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE4MDAiIHk9IjQxNCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iI0UzRThFRiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz4KPHBhdGggZD0iTTg2MCAzOTUgSDE1NDAiIHN0cm9rZT0iIzc2QjkwMCIgc3Ryb2tlLXdpZHRoPSI1IiBvcGFjaXR5PSIwLjM1Ii8+Cjx0ZXh0IHg9IjEyMDAiIHk9IjM4NiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzQxNjYwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjggw5cgODAwRyBJU0wgwrcgNi40IFRiL3M8L3RleHQ+CjxyZWN0IHg9IjExMCIgeT0iNTIwIiB3aWR0aD0iMTA5MCIgaGVpZ2h0PSI0MzAiIHJ4PSI4IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNCOUMwQ0MiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjEzMiIgeT0iNTUyIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+dGgwMS1sb2NhbCDCtyA4IMOXIEIzMDA8L3RleHQ+PHRleHQgeD0iMTMyIiB5PSI1NzQiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaOpeWFpSArIOaOqOeQhiDCtyDpm4bnvqQgMiDCtyDnlLEgR1BVU3RhY2sg57uf5LiA6LCD5bqmPC90ZXh0PjxyZWN0IHg9IjEzMCIgeT0iNTkwIiB3aWR0aD0iMTA1MCIgaGVpZ2h0PSIyMjAiIHJ4PSIxMCIgZmlsbD0iI0Y4RkFGRCIgc3Ryb2tlPSIjQzVEMURFIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiIHN0cm9rZS1kYXNoYXJyYXk9IjQgMyIvPjx0ZXh0IHg9IjE0NiIgeT0iNjE0IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+TlZMaW5rIDUgwrcgOC1HUFUg5YWo5LqS6IGUIMK3IDEuOCBUQi9zIHBlciBHUFU8L3RleHQ+PHJlY3QgeD0iMTQ2IiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE0NiIgeT0iNjMyIiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSIxNjQiIHk9IjY1NiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDA8L3RleHQ+PHRleHQgeD0iMTY0IiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjE2NCIgeT0iNjk0IiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iNDA0IiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjQwNCIgeT0iNjMyIiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI0MjIiIHk9IjY1NiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDE8L3RleHQ+PHRleHQgeD0iNDIyIiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjQyMiIgeT0iNjk0IiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iNjYyIiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjY2MiIgeT0iNjMyIiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI2ODAiIHk9IjY1NiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDI8L3RleHQ+PHRleHQgeD0iNjgwIiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjY4MCIgeT0iNjk0IiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iOTIwIiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjkyMCIgeT0iNjMyIiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI5MzgiIHk9IjY1NiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDM8L3RleHQ+PHRleHQgeD0iOTM4IiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjkzOCIgeT0iNjk0IiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iMTQ2IiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE0NiIgeT0iNzE4IiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSIxNjQiIHk9Ijc0MiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDQ8L3RleHQ+PHRleHQgeD0iMTY0IiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjE2NCIgeT0iNzgwIiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iNDA0IiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjQwNCIgeT0iNzE4IiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI0MjIiIHk9Ijc0MiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDU8L3RleHQ+PHRleHQgeD0iNDIyIiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjQyMiIgeT0iNzgwIiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iNjYyIiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjY2MiIgeT0iNzE4IiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI2ODAiIHk9Ijc0MiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDY8L3RleHQ+PHRleHQgeD0iNjgwIiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjY4MCIgeT0iNzgwIiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHJlY3QgeD0iOTIwIiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjkyMCIgeT0iNzE4IiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI5MzgiIHk9Ijc0MiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDc8L3RleHQ+PHRleHQgeD0iOTM4IiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjkzOCIgeT0iNzgwIiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc2QjkwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPktpbWk8L3RleHQ+PHRleHQgeD0iMTMyIiB5PSI4NDYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaYvuWtmCAyLjMgVEIgSEJNM2U8L3RleHQ+PHRleHQgeD0iMTMyIiB5PSI4NjYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lip/ogJcg4omIMTEuMiBrV++8iEdQVe+8iTwvdGV4dD48dGV4dCB4PSI0MzAiIHk9Ijg0NiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5LiK6KGMIDggw5cgODAwRyBJQjwvdGV4dD48dGV4dCB4PSI0MzAiIHk9Ijg2NiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuS4muWKoSAyIMOXIDEwMEcgwrcg5bim5aSWIDI1RzwvdGV4dD48dGV4dCB4PSI3NTAiIHk9Ijg0NiIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5qih5Z6LPC90ZXh0Pjx0ZXh0IHg9Ijc1MCIgeT0iODY2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+S2ltaS1LMy4xLVBybyDCtyBUUDggLyBEQ1A4PC90ZXh0Pgo8cmVjdCB4PSIxMjAwIiB5PSI1MjAiIHdpZHRoPSIxMDkwIiBoZWlnaHQ9IjQzMCIgcng9IjgiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0I5QzBDQyIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHRleHQgeD0iMTIyMiIgeT0iNTUyIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+dGgwMi1sb2NhbCDCtyA4IMOXIEIzMDA8L3RleHQ+PHRleHQgeD0iMTIyMiIgeT0iNTc0IiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7nrqHnkIYgKyDmjqjnkIYgwrcg6ZuG576kIDEgwrcgU2VydmVyIC8g572R5YWz5ZCM5py6PC90ZXh0PjxyZWN0IHg9IjEyMjAiIHk9IjU5MCIgd2lkdGg9IjEwNTAiIGhlaWdodD0iMjIwIiByeD0iMTAiIGZpbGw9IiNGOEZBRkQiIHN0cm9rZT0iI0M1RDFERSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIiBzdHJva2UtZGFzaGFycmF5PSI0IDMiLz48dGV4dCB4PSIxMjM2IiB5PSI2MTQiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5OVkxpbmsgNSDCtyA4LUdQVSDlhajkupLogZQgwrcgMS44IFRCL3MgcGVyIEdQVTwvdGV4dD48cmVjdCB4PSIxMjM2IiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjEyMzYiIHk9IjYzMiIgd2lkdGg9IjUiIGhlaWdodD0iNzQiIHJ4PSIyIiBmaWxsPSIjMUY2RkQxIi8+PHRleHQgeD0iMTI1NCIgeT0iNjU2IiBmb250LXNpemU9IjEyLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HUFUgMDwvdGV4dD48dGV4dCB4PSIxMjU0IiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjEyNTQiIHk9IjY5NCIgZm9udC1zaXplPSI5LjgiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxRjZGRDEiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HTE08L3RleHQ+PHJlY3QgeD0iMTQ5NCIgeT0iNjMyIiB3aWR0aD0iMjQwIiBoZWlnaHQ9Ijc0IiByeD0iNSIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQzVEMURFIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxNDk0IiB5PSI2MzIiIHdpZHRoPSI1IiBoZWlnaHQ9Ijc0IiByeD0iMiIgZmlsbD0iIzFGNkZEMSIvPjx0ZXh0IHg9IjE1MTIiIHk9IjY1NiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDE8L3RleHQ+PHRleHQgeD0iMTUxMiIgeT0iNjc2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+QjMwMCDCtyAyODhHQjwvdGV4dD48dGV4dCB4PSIxNTEyIiB5PSI2OTQiIGZvbnQtc2l6ZT0iOS44IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMUY2RkQxIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R0xNPC90ZXh0PjxyZWN0IHg9IjE3NTIiIHk9IjYzMiIgd2lkdGg9IjI0MCIgaGVpZ2h0PSI3NCIgcng9IjUiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0M1RDFERSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTc1MiIgeT0iNjMyIiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiMxRjZGRDEiLz48dGV4dCB4PSIxNzcwIiB5PSI2NTYiIGZvbnQtc2l6ZT0iMTIuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkdQVSAyPC90ZXh0Pjx0ZXh0IHg9IjE3NzAiIHk9IjY3NiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkIzMDAgwrcgMjg4R0I8L3RleHQ+PHRleHQgeD0iMTc3MCIgeT0iNjk0IiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzFGNkZEMSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkdMTTwvdGV4dD48cmVjdCB4PSIyMDEwIiB5PSI2MzIiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjIwMTAiIHk9IjYzMiIgd2lkdGg9IjUiIGhlaWdodD0iNzQiIHJ4PSIyIiBmaWxsPSIjMUY2RkQxIi8+PHRleHQgeD0iMjAyOCIgeT0iNjU2IiBmb250LXNpemU9IjEyLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HUFUgMzwvdGV4dD48dGV4dCB4PSIyMDI4IiB5PSI2NzYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjIwMjgiIHk9IjY5NCIgZm9udC1zaXplPSI5LjgiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiMxRjZGRDEiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HTE08L3RleHQ+PHJlY3QgeD0iMTIzNiIgeT0iNzE4IiB3aWR0aD0iMjQwIiBoZWlnaHQ9Ijc0IiByeD0iNSIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQzVEMURFIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48cmVjdCB4PSIxMjM2IiB5PSI3MTgiIHdpZHRoPSI1IiBoZWlnaHQ9Ijc0IiByeD0iMiIgZmlsbD0iIzFGNkZEMSIvPjx0ZXh0IHg9IjEyNTQiIHk9Ijc0MiIgZm9udC1zaXplPSIxMi41IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVIDQ8L3RleHQ+PHRleHQgeD0iMTI1NCIgeT0iNzYyIiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+QjMwMCDCtyAyODhHQjwvdGV4dD48dGV4dCB4PSIxMjU0IiB5PSI3ODAiIGZvbnQtc2l6ZT0iOS44IiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjMUY2RkQxIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R0xNPC90ZXh0PjxyZWN0IHg9IjE0OTQiIHk9IjcxOCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSI3NCIgcng9IjUiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0M1RDFERSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTQ5NCIgeT0iNzE4IiB3aWR0aD0iNSIgaGVpZ2h0PSI3NCIgcng9IjIiIGZpbGw9IiMxRjZGRDEiLz48dGV4dCB4PSIxNTEyIiB5PSI3NDIiIGZvbnQtc2l6ZT0iMTIuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkdQVSA1PC90ZXh0Pjx0ZXh0IHg9IjE1MTIiIHk9Ijc2MiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkIzMDAgwrcgMjg4R0I8L3RleHQ+PHRleHQgeD0iMTUxMiIgeT0iNzgwIiBmb250LXNpemU9IjkuOCIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzFGNkZEMSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkdMTTwvdGV4dD48cmVjdCB4PSIxNzUyIiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjE3NTIiIHk9IjcxOCIgd2lkdGg9IjUiIGhlaWdodD0iNzQiIHJ4PSIyIiBmaWxsPSIjRTA4QTAwIi8+PHRleHQgeD0iMTc3MCIgeT0iNzQyIiBmb250LXNpemU9IjEyLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HUFUgNjwvdGV4dD48dGV4dCB4PSIxNzcwIiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjE3NzAiIHk9Ijc4MCIgZm9udC1zaXplPSI5LjgiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNFMDhBMDAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5EZWVwU2VlazwvdGV4dD48cmVjdCB4PSIyMDEwIiB5PSI3MTgiIHdpZHRoPSIyNDAiIGhlaWdodD0iNzQiIHJ4PSI1IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNDNUQxREUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjIwMTAiIHk9IjcxOCIgd2lkdGg9IjUiIGhlaWdodD0iNzQiIHJ4PSIyIiBmaWxsPSIjRTA4QTAwIi8+PHRleHQgeD0iMjAyOCIgeT0iNzQyIiBmb250LXNpemU9IjEyLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HUFUgNzwvdGV4dD48dGV4dCB4PSIyMDI4IiB5PSI3NjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5CMzAwIMK3IDI4OEdCPC90ZXh0Pjx0ZXh0IHg9IjIwMjgiIHk9Ijc4MCIgZm9udC1zaXplPSI5LjgiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNFMDhBMDAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5EZWVwU2VlazwvdGV4dD48dGV4dCB4PSIxMjIyIiB5PSI4NDYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaYvuWtmCAyLjMgVEIgSEJNM2U8L3RleHQ+PHRleHQgeD0iMTIyMiIgeT0iODY2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5Yqf6ICXIOKJiDExLjIga1fvvIhHUFXvvIk8L3RleHQ+PHRleHQgeD0iMTUyMCIgeT0iODQ2IiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7kuIrooYwgOCDDlyA4MDBHIElCPC90ZXh0Pjx0ZXh0IHg9IjE1MjAiIHk9Ijg2NiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuS4muWKoSAyIMOXIDEwMEcgwrcg5bim5aSWIDI1RzwvdGV4dD48dGV4dCB4PSIxODQwIiB5PSI4NDYiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaooeWeizwvdGV4dD48dGV4dCB4PSIxODQwIiB5PSI4NjYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5HTE0tNS4zIFBQM8OXVFAyIMK3IERlZXBTZWVrIFRQMjwvdGV4dD4KPHBhdGggZD0iTTIwMC4wIDUyMCBMMzQwLjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTMzMC4wIDUyMCBMNDA4LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTQ2MC4wIDUyMCBMNDc2LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTU5MC4wIDUyMCBMNTQ0LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTcyMC4wIDUyMCBMNjEyLjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTg1MC4wIDUyMCBMNjgwLjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTk4MC4wIDUyMCBMNzQ4LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTExMTAuMCA1MjAgTDgxNi4wIDQyNiIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuMSIgb3BhY2l0eT0iMC41NSIvPgo8cGF0aCBkPSJNMTI5MC4wIDUyMCBMMTU4MC4wIDQyNiIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuMSIgb3BhY2l0eT0iMC41NSIvPjxwYXRoIGQ9Ik0xNDIwLjAgNTIwIEwxNjQ4LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTE1NTAuMCA1MjAgTDE3MTYuMCA0MjYiIHN0cm9rZT0iIzc2QjkwMCIgc3Ryb2tlLXdpZHRoPSIxLjEiIG9wYWNpdHk9IjAuNTUiLz48cGF0aCBkPSJNMTY4MC4wIDUyMCBMMTc4NC4wIDQyNiIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuMSIgb3BhY2l0eT0iMC41NSIvPjxwYXRoIGQ9Ik0xODEwLjAgNTIwIEwxODUyLjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+PHBhdGggZD0iTTE5NDAuMCA1MjAgTDE5MjAuMCA0MjYiIHN0cm9rZT0iIzc2QjkwMCIgc3Ryb2tlLXdpZHRoPSIxLjEiIG9wYWNpdHk9IjAuNTUiLz48cGF0aCBkPSJNMjA3MC4wIDUyMCBMMTk4OC4wIDQyNiIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuMSIgb3BhY2l0eT0iMC41NSIvPjxwYXRoIGQ9Ik0yMjAwLjAgNTIwIEwyMDU2LjAgNDI2IiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS4xIiBvcGFjaXR5PSIwLjU1Ii8+Cjx0ZXh0IHg9IjcyIiB5PSIxMDAwIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+572R57uc5bmz6Z2iIMK3IOS4muWKoSAvIOWtmOWCqCAvIOW4puWkliAvIOingua1izwvdGV4dD4KPHJlY3QgeD0iMTEwIiB5PSIxMDE2IiB3aWR0aD0iNTIwIiBoZWlnaHQ9IjkyIiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz4KPHRleHQgeD0iMTI4IiB5PSIxMDQyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5Lia5Yqh572R57ucPC90ZXh0Pgo8dGV4dCB4PSIxMjgiIHk9IjEwNjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4yIMOXIDEwMEcgTEFDUCDCtyDlj4zkuqTmjaLmnLo8L3RleHQ+Cjx0ZXh0IHg9IjEyOCIgeT0iMTA4MiIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjOEE4Rjk5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+TmdpbnggLyBIaWdyZXNzIOWFpeWPo+S4juWBpeW6t+ajgOafpTwvdGV4dD4KPHJlY3QgeD0iNjYwIiB5PSIxMDE2IiB3aWR0aD0iNTIwIiBoZWlnaHQ9IjkyIiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz4KPHRleHQgeD0iNjc4IiB5PSIxMDQyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5a2Y5YKo572R57ucPC90ZXh0Pgo8dGV4dCB4PSI2NzgiIHk9IjEwNjIiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4yIMOXIDQwMEcgTlZNZS1vRiDCtyDmnYPph43kuI7ml6Xlv5flvZLmoaM8L3RleHQ+Cjx0ZXh0IHg9IjY3OCIgeT0iMTA4MiIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjOEE4Rjk5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5pys5ZywIE5WTWUg57yT5a2YIMK3IOWFseS6qyBOQVM8L3RleHQ+CjxyZWN0IHg9IjEyMTAiIHk9IjEwMTYiIHdpZHRoPSI0MjAiIGhlaWdodD0iOTIiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNCOUMwQ0MiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPgo8dGV4dCB4PSIxMjI4IiB5PSIxMDQyIiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5bim5aSW566h55CGPC90ZXh0Pgo8dGV4dCB4PSIxMjI4IiB5PSIxMDYyIiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+MSDDlyAyNUcgwrcgQk1DIC8gUmVkZmlzaDwvdGV4dD4KPHRleHQgeD0iMTIyOCIgeT0iMTA4MiIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjOEE4Rjk5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+54us56uL572R5q61IMK3IOS4juS4muWKoemalOemuzwvdGV4dD4KPHJlY3QgeD0iMTY2MCIgeT0iMTAxNiIgd2lkdGg9IjU4MCIgaGVpZ2h0PSI5MiIgcng9IjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0I5QzBDQyIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIiBzdHJva2UtZGFzaGFycmF5PSI1IDQiLz4KPHRleHQgeD0iMTY3OCIgeT0iMTA0MiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuingua1i+S4juWuoeiuoe+8iOaXgei3r++8iTwvdGV4dD4KPHRleHQgeD0iMTY3OCIgeT0iMTA2MiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPlByb21ldGhldXMgNXMgwrcg5pel5b+X5a6e5pe2IMK3IOavj+aXpSAyMjowMCDlsIHlrZg8L3RleHQ+Cjx0ZXh0IHg9IjE2NzgiIHk9IjEwODIiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzhBOEY5OSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPldPUk0gMzY1IOWkqSDCtyDkuI3ov5vlhaXor7fmsYLot6/lvoQ8L3RleHQ+Cjx0ZXh0IHg9IjcyIiB5PSIxMTYwIiBmb250LXNpemU9IjE1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5Lia5Yqh6K+35rGC6Lev5b6EIMK3IOWFreatpTwvdGV4dD4KPHJlY3QgeD0iOTAiIHk9IjExNzYiIHdpZHRoPSIzMzAiIGhlaWdodD0iODYiIHJ4PSI2IiBmaWxsPSIjRkZGRkZGIiBzdHJva2U9IiNCOUMwQ0MiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjEyMDIiIHI9IjEwIiBmaWxsPSIjNzZCOTAwIi8+PHRleHQgeD0iMTEyIiB5PSIxMjA2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkZGRkZGIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+MTwvdGV4dD48dGV4dCB4PSIxMzIiIHk9IjEyMDYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lrqLmiLfnq68gLyDnmb3moIfpl6jmiLc8L3RleHQ+PHRleHQgeD0iMTA2IiB5PSIxMjMwIiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5PcGVuQUkgU0RLIMK3IEhUVFBTPC90ZXh0Pjx0ZXh0IHg9IjEwNiIgeT0iMTI0NiIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5rig6YGT56CB5LiOIEFQSSBLZXkg55Sx6Zeo5oi35LiL5Y+RPC90ZXh0Pgo8cGF0aCBkPSJNNDI0IDEyMTkgSDQ0NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuNCIgbWFya2VyLWVuZD0idXJsKCNtQXJyb3cpIi8+CjxyZWN0IHg9IjQ1MCIgeT0iMTE3NiIgd2lkdGg9IjMzMCIgaGVpZ2h0PSI4NiIgcng9IjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0I5QzBDQyIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PGNpcmNsZSBjeD0iNDcyIiBjeT0iMTIwMiIgcj0iMTAiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSI0NzIiIHk9IjEyMDYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNGRkZGRkYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4yPC90ZXh0Pjx0ZXh0IHg9IjQ5MiIgeT0iMTIwNiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPlNMQiAvIFRMUyDnu4jmraI8L3RleHQ+PHRleHQgeD0iNDY2IiB5PSIxMjMwIiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lj4zlhaXlj6PlgaXlurfmo4Dmn6U8L3RleHQ+PHRleHQgeD0iNDY2IiB5PSIxMjQ2IiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7ot6jlj6/nlKjljLrovazlj5EgwrcgOTkuOSU8L3RleHQ+CjxwYXRoIGQ9Ik03ODQgMTIxOSBIODA2IiBmaWxsPSJub25lIiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI21BcnJvdykiLz4KPHJlY3QgeD0iODEwIiB5PSIxMTc2IiB3aWR0aD0iMzMwIiBoZWlnaHQ9Ijg2IiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48Y2lyY2xlIGN4PSI4MzIiIGN5PSIxMjAyIiByPSIxMCIgZmlsbD0iIzc2QjkwMCIvPjx0ZXh0IHg9IjgzMiIgeT0iMTIwNiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZGRkZGRiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjM8L3RleHQ+PHRleHQgeD0iODUyIiB5PSIxMjA2IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+TmdpbnggLyBIaWdyZXNzPC90ZXh0Pjx0ZXh0IHg9IjgyNiIgeT0iMTIzMCIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+dGgwMSDlj43ku6MgwrcgdGgwMiBBSSDnvZHlhbM8L3RleHQ+PHRleHQgeD0iODI2IiB5PSIxMjQ2IiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7pibTmnYPjgIHpmZDmtYHjgIHot6/nlLHkuI7orr/pl67ml6Xlv5c8L3RleHQ+CjxwYXRoIGQ9Ik0xMTQ0IDEyMTkgSDExNjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzc2QjkwMCIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbUFycm93KSIvPgo8cmVjdCB4PSIxMTcwIiB5PSIxMTc2IiB3aWR0aD0iMzMwIiBoZWlnaHQ9Ijg2IiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48Y2lyY2xlIGN4PSIxMTkyIiBjeT0iMTIwMiIgcj0iMTAiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSIxMTkyIiB5PSIxMjA2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkZGRkZGIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+NDwvdGV4dD48dGV4dCB4PSIxMjEyIiB5PSIxMjA2IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVU3RhY2sgUm91dGVyPC90ZXh0Pjx0ZXh0IHg9IjExODYiIHk9IjEyMzAiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaooeWei+WIq+WQjSDihpIg5a6e5L6LPC90ZXh0Pjx0ZXh0IHg9IjExODYiIHk9IjEyNDYiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuWNoeaVsC/mmL7lrZjmoKHpqowgwrcg5pWF6Zqc6L2s56e7PC90ZXh0Pgo8cGF0aCBkPSJNMTUwNCAxMjE5IEgxNTI2IiBmaWxsPSJub25lIiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMS40IiBtYXJrZXItZW5kPSJ1cmwoI21BcnJvdykiLz4KPHJlY3QgeD0iMTUzMCIgeT0iMTE3NiIgd2lkdGg9IjMzMCIgaGVpZ2h0PSI4NiIgcng9IjYiIGZpbGw9IiNGRkZGRkYiIHN0cm9rZT0iI0I5QzBDQyIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+PGNpcmNsZSBjeD0iMTU1MiIgY3k9IjEyMDIiIHI9IjEwIiBmaWxsPSIjNzZCOTAwIi8+PHRleHQgeD0iMTU1MiIgeT0iMTIwNiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI0ZGRkZGRiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjU8L3RleHQ+PHRleHQgeD0iMTU3MiIgeT0iMTIwNiIgZm9udC1zaXplPSIxMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzFEMjMzMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuaooeWei+WunuS+izwvdGV4dD48dGV4dCB4PSIxNTQ2IiB5PSIxMjMwIiBmb250LXNpemU9IjEwLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5LaW1pIC8gR0xNIC8gRGVlcFNlZWs8L3RleHQ+PHRleHQgeD0iMTU0NiIgeT0iMTI0NiIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+VFDCt1BQIOW5tuihjCDCtyBLViDliY3nvIDlpI3nlKg8L3RleHQ+CjxwYXRoIGQ9Ik0xODY0IDEyMTkgSDE4ODYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzc2QjkwMCIgc3Ryb2tlLXdpZHRoPSIxLjQiIG1hcmtlci1lbmQ9InVybCgjbUFycm93KSIvPgo8cmVjdCB4PSIxODkwIiB5PSIxMTc2IiB3aWR0aD0iMzMwIiBoZWlnaHQ9Ijg2IiByeD0iNiIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz48Y2lyY2xlIGN4PSIxOTEyIiBjeT0iMTIwMiIgcj0iMTAiIGZpbGw9IiM3NkI5MDAiLz48dGV4dCB4PSIxOTEyIiB5PSIxMjA2IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjRkZGRkZGIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+NjwvdGV4dD48dGV4dCB4PSIxOTMyIiB5PSIxMjA2IiBmb250LXNpemU9IjEzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMUQyMzMwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+6K6h6YeP5LiO6LSm5pysPC90ZXh0Pjx0ZXh0IHg9IjE5MDYiIHk9IjEyMzAiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPnRva2VuIMK3IFRURlQgwrcg5b2S5ZugPC90ZXh0Pjx0ZXh0IHg9IjE5MDYiIHk9IjEyNDYiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPumAkOivt+axguWFpei0piDCtyAyMjowMCDlsIHlrZg8L3RleHQ+Cjx0ZXh0IHg9IjkwIiB5PSIxMjkwIiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjOEE4Rjk5IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5peB6Lev77ya5oyH5qCHIDUg56eS5oqT5Y+WIMK3IOaXpeW/l+WunuaXtiDCtyDlrqHorqHpk77mr4/ml6Xpl63lkIjvvJvku7vkuIDnjq/oioLlpLHotKXlj6rlvbHlk43lj6/op4LmtYvmgKfvvIzkuI3lvbHlk40gVG9rZW4g55Sf5Lqn44CCPC90ZXh0Pgo8cmVjdCB4PSI0OCIgeT0iMTMxNiIgd2lkdGg9IjIzMDQiIGhlaWdodD0iMjM2IiByeD0iOCIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjQjlDMENDIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjEiLz4KPHRleHQgeD0iNzIiIHk9IjEzNDYiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxRDIzMzAiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7nq6/lj6PjgIHlhYnmqKHlnZfkuI7lrrnph4/lj6PlvoQ8L3RleHQ+Cjx0ZXh0IHg9IjcyIiB5PSIxMzc4IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+R1BVPC90ZXh0Pgo8dGV4dCB4PSIxODAiIHk9IjEzNzgiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjE2IMOXIE5WSURJQSBCMzAwIDI4OEdCPC90ZXh0Pgo8dGV4dCB4PSIxMTIwIiB5PSIxMzc4IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+TlZMaW5rPC90ZXh0Pgo8dGV4dCB4PSIxMjQwIiB5PSIxMzc4IiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzQTQ2NTciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4xLjggVEIvcyBwZXIgR1BVIMK3IDgtR1BVIOWfnzwvdGV4dD4KPGxpbmUgeDE9IjcyIiB5MT0iMTM4OCIgeDI9IjIzMDQiIHkyPSIxMzg4IiBzdHJva2U9IiNFREYxRjYiIHN0cm9rZS13aWR0aD0iMSIvPgo8dGV4dCB4PSI3MiIgeT0iMTQwOCIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzVDNjY3NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkhCTTwvdGV4dD4KPHRleHQgeD0iMTgwIiB5PSIxNDA4IiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzQTQ2NTciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj40LDI5Ny41IEdpQiDlrp7mtYvvvIgyLDE0OC43NSBHaUIgLyDoioLngrnvvIk8L3RleHQ+Cjx0ZXh0IHg9IjExMjAiIHk9IjE0MDgiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5JQiDkuIrooYw8L3RleHQ+Cjx0ZXh0IHg9IjEyNDAiIHk9IjE0MDgiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjE2IMOXIDgwMEcgPSAxMi44IFRiL3M8L3RleHQ+CjxsaW5lIHgxPSI3MiIgeTE9IjE0MTgiIHgyPSIyMzA0IiB5Mj0iMTQxOCIgc3Ryb2tlPSIjRURGMUY2IiBzdHJva2Utd2lkdGg9IjEiLz4KPHRleHQgeD0iNzIiIHk9IjE0MzgiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lhYnmqKHlnZc8L3RleHQ+Cjx0ZXh0IHg9IjE4MCIgeT0iMTQzOCIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjM0E0NjU3IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+MTYgw5cgODAwRyBPU0ZQIERSOCDCtyBNUE8tMTYgQVBDPC90ZXh0Pgo8dGV4dCB4PSIxMTIwIiB5PSIxNDM4IiBmb250LXNpemU9IjExIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNUM2Njc1IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+5Y+25Lqk5o2i5py6PC90ZXh0Pgo8dGV4dCB4PSIxMjQwIiB5PSIxNDM4IiBmb250LXNpemU9IjExLjUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMzQTQ2NTciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4yIMOXIDMyw5c4MDBHIMK3IOS9mSAyNCDlj6M8L3RleHQ+CjxsaW5lIHgxPSI3MiIgeTE9IjE0NDgiIHgyPSIyMzA0IiB5Mj0iMTQ0OCIgc3Ryb2tlPSIjRURGMUY2IiBzdHJva2Utd2lkdGg9IjEiLz4KPHRleHQgeD0iNzIiIHk9IjE0NjgiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lip/ogJc8L3RleHQ+Cjx0ZXh0IHg9IjE4MCIgeT0iMTQ2OCIgZm9udC1zaXplPSIxMS41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjM0E0NjU3IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+4omIMTEuMiBrVyAvIOiKgueCue+8iEdQVSDkvqfvvIk8L3RleHQ+Cjx0ZXh0IHg9IjExMjAiIHk9IjE0NjgiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1QzY2NzUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj7lrp7mtYvls7DlgLw8L3RleHQ+Cjx0ZXh0IHg9IjEyNDAiIHk9IjE0NjgiIGZvbnQtc2l6ZT0iMTEuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPjEuMDYga1cv5Y2hIMK3IOa4qeW6piAzM+KAkzM34oSDPC90ZXh0Pgo8bGluZSB4MT0iNzIiIHkxPSIxNDc4IiB4Mj0iMjMwNCIgeTI9IjE0NzgiIHN0cm9rZT0iI0VERjFGNiIgc3Ryb2tlLXdpZHRoPSIxIi8+CjxsaW5lIHgxPSI3MiIgeTE9IjE1MTAiIHgyPSIxMDYiIHkyPSIxNTEwIiBzdHJva2U9IiM3NkI5MDAiIHN0cm9rZS13aWR0aD0iMiIvPgo8dGV4dCB4PSIxMTYiIHk9IjE1MTQiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPk5WTGluayAvIElCIDgwMEc8L3RleHQ+CjxsaW5lIHgxPSIyODIiIHkxPSIxNTEwIiB4Mj0iMzE2IiB5Mj0iMTUxMCIgc3Ryb2tlPSIjNzZCOTAwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWRhc2hhcnJheT0iNCAzIi8+Cjx0ZXh0IHg9IjMyNiIgeT0iMTUxNCIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjM0E0NjU3IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+6YGl5rWLIC8g5a6h6K6h77yI5peB6Lev77yJPC90ZXh0Pgo8cmVjdCB4PSI1NDIiIHk9IjE1MDIiIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgcng9IjMiIGZpbGw9IiM3NkI5MDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIxIi8+Cjx0ZXh0IHg9IjU2NCIgeT0iMTUxNCIgZm9udC1zaXplPSIxMC41IiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjM0E0NjU3IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+S2ltaTwvdGV4dD4KPHJlY3QgeD0iNjcyIiB5PSIxNTAyIiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjMUY2RkQxIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPgo8dGV4dCB4PSI2OTQiIHk9IjE1MTQiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkdMTTwvdGV4dD4KPHJlY3QgeD0iODAyIiB5PSIxNTAyIiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSIzIiBmaWxsPSIjRTA4QTAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMSIvPgo8dGV4dCB4PSI4MjQiIHk9IjE1MTQiIGZvbnQtc2l6ZT0iMTAuNSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzNBNDY1NyIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPkRlZXBTZWVrPC90ZXh0Pgo8dGV4dCB4PSI3MiIgeT0iMTU2MCIgZm9udC1zaXplPSIxMCIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzhBOEY5OSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiPuWPo+W+hO+8muaYvuWtmOaMiSAxIEdpQiA9IDJeMzAgQiDmjaLnrpfvvJvlrp7mtYvnqpflj6MgMjAyNi0xMi0wNCAwMDowMCDigJQgMTItMDcgMTg6MDDvvIg5MCDlsI/ml7bvvInvvJvlm77kuLrpg6jnvbLlj4LogIPvvIzkuI3ku6PooajljoLllYblrpjmlrnmi5PmiZHjgII8L3RleHQ+Cjx0ZXh0IHg9IjIzMDQiIHk9IjE1NjAiIGZvbnQtc2l6ZT0iMTAiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM4QThGOTkiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj5FbmdpbmVYIFRva2VuIEZhY3Rvcnk8L3RleHQ+Cjwvc3ZnPg==";
+const T_GREEN = '#76B900', T_INK = '#111111', T_BODY = '#3A3A3A', T_MUTED = '#767676', T_HAIR = '#DDDDDD';
+
+function tCard(x, y, w, h, title, sub, lines, opt = {}) {
+  const fill = opt.fill || '#FFFFFF';
+  const stroke = opt.stroke || T_HAIR;
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}" stroke="${stroke}"/>`;
+  s += `<text x="${x + 12}" y="${y + 22}" font-size="12.6" font-weight="700" fill="${T_INK}">${title}</text>`;
+  if (sub) s += `<text x="${x + 12}" y="${y + 38}" font-size="9.6" fill="${T_MUTED}">${sub}</text>`;
+  (lines || []).forEach((t, i) => {
+    s += `<text x="${x + 12}" y="${y + 56 + i * 15.5}" font-size="9.6" fill="${T_BODY}">${t}</text>`;
+  });
+  return s;
+}
+
+function tArrow(d, color = T_GREEN, dashed = false) {
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5"
+    ${dashed ? 'stroke-dasharray="4 3"' : ''} marker-end="url(#${dashed ? 'tArrowGray' : 'tArrowGreen'})"/>`;
+}
+
+function tNum(x, y, n, color = T_GREEN) {
+  return `<circle cx="${x}" cy="${y}" r="7.5" fill="${color}"/>
+    <text x="${x}" y="${y + 3.4}" font-size="9" font-weight="700" fill="#FFFFFF" text-anchor="middle">${n}</text>`;
+}
+
+function tSlots(x, y, colors) {
+  return colors.map((c, i) => `<g>
+    <rect x="${x + i * 24}" y="${y}" width="20" height="14" rx="2" fill="${c.fill}" stroke="${c.stroke}"/>
+    <text x="${x + i * 24 + 10}" y="${y + 10.6}" font-size="8" fill="${c.text || '#3A3A3A'}" text-anchor="middle">${i}</text>
+  </g>`).join('');
+}
+
+function topologySVG() {
+  const KIMI = { fill: '#DFF0C2', stroke: '#76B900' };
+  const GLM = { fill: '#DCE8F6', stroke: '#2B5F9E' };
+  const DS = { fill: '#F6E7C9', stroke: '#B57E00' };
+  const FREE = { fill: '#F0F0EC', stroke: '#DDDDDD' };
+  const kimi8 = Array(8).fill(KIMI);
+  const th02Slots = [...Array(6).fill(GLM), DS, DS];
+
+  const steps = [
+    ['接入', 'HTTPS · OpenAI 兼容'],
+    ['鉴权', 'API Key → 租户 / 渠道'],
+    ['路由', '模型别名 → 实例 / 故障转移'],
+    ['推理', 'TP·PP 并行 · KV 前缀复用'],
+    ['计量', 'token · TTFT → 当日账本'],
+    ['观测', '指标 / 日志 → 看板与告警']
+  ];
+  const stepStrip = steps.map((s, i) => {
+    const x = 32 + i * 232;
+    return `${tNum(x + 8, 843, i + 1)}
+      <text x="${x + 24}" y="840" font-size="11.5" font-weight="700" fill="${T_INK}">${s[0]}</text>
+      <text x="${x + 24}" y="856" font-size="9.4" fill="${T_MUTED}">${s[1]}</text>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid meet" role="img" style="width:100%;min-width:980px;height:auto;display:block">
+  <defs>
+    <marker id="tArrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="${T_GREEN}"/>
+    </marker>
+    <marker id="tArrowGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1440" height="900" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="4" fill="${T_GREEN}"/>
+  <text x="24" y="38" font-size="21" font-weight="700" fill="${T_INK}">双节点 16 卡生产拓扑与请求路径</text>
+  <text x="24" y="60" font-size="11.8" fill="${T_MUTED}">B300 288GB ×16 · 3 个模型实例 · 双入口（Nginx / Higress）· 旁路监控与日封存</text>
+  <g font-size="10.5" font-weight="700">
+    <rect x="1088" y="20" width="96" height="26" rx="13" fill="#F0F7E6"/><text x="1136" y="37" text-anchor="middle" fill="#416600">16 GPUs</text>
+    <rect x="1192" y="20" width="96" height="26" rx="13" fill="#EEF3FB"/><text x="1240" y="37" text-anchor="middle" fill="#0B2E59">3 Models</text>
+    <rect x="1296" y="20" width="120" height="26" rx="13" fill="#F0F7E6"/><text x="1356" y="37" text-anchor="middle" fill="#416600">1 审计链</text>
+  </g>
+
+  <!-- frames -->
+  <rect x="20" y="86" width="218" height="480" rx="4" fill="none" stroke="#ECECE7" stroke-dasharray="3 3"/>
+  <text x="30" y="104" font-size="9.5" font-weight="700" fill="#9A9A9A" letter-spacing="0.6">客户与分发</text>
+  <rect x="270" y="86" width="230" height="310" rx="4" fill="none" stroke="#ECECE7" stroke-dasharray="3 3"/>
+  <text x="280" y="104" font-size="9.5" font-weight="700" fill="#9A9A9A" letter-spacing="0.6">接入层</text>
+  <rect x="534" y="86" width="336" height="246" rx="4" fill="none" stroke="#ECECE7" stroke-dasharray="3 3"/>
+  <text x="544" y="104" font-size="9.5" font-weight="700" fill="#9A9A9A" letter-spacing="0.6">控制面</text>
+  <rect x="534" y="336" width="336" height="460" rx="4" fill="none" stroke="#ECECE7" stroke-dasharray="3 3"/>
+  <text x="544" y="354" font-size="9.5" font-weight="700" fill="#9A9A9A" letter-spacing="0.6">数据面</text>
+  <rect x="904" y="86" width="516" height="710" rx="4" fill="none" stroke="#ECECE7" stroke-dasharray="3 3"/>
+  <text x="914" y="104" font-size="9.5" font-weight="700" fill="#9A9A9A" letter-spacing="0.6">观测与审计 · 旁路</text>
+
+  <!-- clients -->
+  ${tCard(32, 120, 194, 92, '企业客户', 'OpenAI SDK · HTTP', ['业务系统 / Agent', '长上下文请求为主'])}
+  ${tCard(32, 232, 194, 92, '白标分发门户', '渠道码 · 试用 · 充值', ['模型目录与价格', 'API Key 自助管理'])}
+  ${tCard(32, 344, 194, 92, '渠道方', '只读本渠道用量', ['转化与佣金', '对账凭审计块编号'])}
+  <text x="32" y="470" font-size="9" fill="#9A9A9A">请求携带 API Key 与渠道码；</text>
+  <text x="32" y="482" font-size="9" fill="#9A9A9A">归因字段由网关写入，事后不可改。</text>
+
+  <!-- ingress -->
+  ${tCard(282, 120, 206, 70, 'SLB / DNS', 'TLS 终止 · 健康检查', [])}
+  <text x="294" y="176" font-size="9.4" fill="${T_BODY}">99.9% 可用 · 双入口</text>
+  ${tCard(282, 214, 100, 112, 'th01 · Nginx', ':80 反代', ['访问日志', '132.7 万行', '探针占 97.6%'])}
+  ${tCard(388, 214, 100, 112, 'th02 · Higress', ':15020 AI 网关', ['JSONL', '路由 / 上游', '503 = 135'])}
+  <text x="282" y="352" font-size="9" fill="#9A9A9A">th01 用反代；th02 用 AI 网关，字段更全</text>
+
+  <!-- control plane -->
+  <rect x="534" y="112" width="336" height="200" rx="3" fill="#F8F9FB" stroke="#D9DEE7"/>
+  <text x="546" y="136" font-size="12.6" font-weight="700" fill="${T_INK}">GPUStack Server · :10161</text>
+  <text x="546" y="152" font-size="9.6" fill="${T_MUTED}">控制面 · 统一调度 / 计量 / 审计</text>
+  <text x="546" y="174" font-size="9.6" fill="${T_BODY}">Router · 模型别名 → 实例</text>
+  <text x="546" y="190" font-size="9.6" fill="${T_BODY}">配额 · 限流 · 优先级队列</text>
+  <text x="546" y="206" font-size="9.6" fill="${T_BODY}">PostgreSQL · 逐请求明细 40 字段</text>
+  <text x="546" y="222" font-size="9.6" fill="${T_BODY}">API Key · 租户 · 渠道归因</text>
+  <text x="546" y="238" font-size="9.6" fill="${T_BODY}">审计事件 → 当日账本</text>
+  <text x="546" y="254" font-size="9.6" fill="${T_BODY}">卡数 / 显存校验 · 不足即拒绝</text>
+  <text x="546" y="270" font-size="9.6" fill="${T_BODY}">实例重启 / 回滚 → 部署流</text>
+  <rect x="770" y="124" width="86" height="20" rx="10" fill="#EEF3FB"/>
+  <text x="813" y="138" font-size="9" fill="#0B2E59" text-anchor="middle">v2.3.1</text>
+
+  <!-- data plane th01 -->
+  <rect x="534" y="364" width="336" height="192" rx="3" fill="#FBFCF8" stroke="#DDEBC4"/>
+  <text x="546" y="388" font-size="12.6" font-weight="700" fill="${T_INK}">th01-local · 8 × B300</text>
+  <text x="858" y="388" font-size="8.8" fill="#9A9A9A" text-anchor="end">由控制面统一调度</text>
+  <text x="546" y="404" font-size="9.6" fill="${T_MUTED}">接入 + 推理 · 288GB HBM3e</text>
+  ${tSlots(546, 414, kimi8)}
+  <text x="546" y="446" font-size="10" font-weight="600" fill="${T_INK}">Kimi-K3.1-Pro · TP8 / DCP8 · :40002</text>
+  <text x="546" y="461" font-size="9.2" fill="${T_MUTED}">占用 GPU 0–7 · 显存 92% · 1M 上下文 · 推测解码</text>
+  <rect x="546" y="472" width="140" height="22" rx="2" fill="#F4F9EC" stroke="#D5E7B8"/>
+  <text x="556" y="487" font-size="9" fill="#4E7A00">LMCache th01 · MP 前缀缓存</text>
+  <text x="546" y="514" font-size="9.2" fill="${T_BODY}">90h：17,046 请求 · TTFT P95 1.2 s · 缓存命中 97.4%</text>
+
+  <!-- data plane th02 -->
+  <rect x="534" y="572" width="336" height="208" rx="3" fill="#FBFCF8" stroke="#DDEBC4"/>
+  <text x="546" y="596" font-size="12.6" font-weight="700" fill="${T_INK}">th02-local · 8 × B300</text>
+  <text x="858" y="596" font-size="8.8" fill="#9A9A9A" text-anchor="end">由控制面统一调度</text>
+  <text x="546" y="612" font-size="9.6" fill="${T_MUTED}">管理 + 推理 · 288GB HBM3e</text>
+  ${tSlots(546, 622, th02Slots)}
+  <text x="546" y="654" font-size="10" font-weight="600" fill="${T_INK}">GLM-5.3-Flash · PP3 × TP2 · :40002</text>
+  <text x="546" y="669" font-size="9.2" fill="${T_MUTED}">GPU 0–5 · 6 卡 · 重启 1 次（12-07 16:53）</text>
+  <text x="546" y="688" font-size="10" font-weight="600" fill="${T_INK}">DeepSeek-V4.1-Flash · TP2 · :40003</text>
+  <text x="546" y="703" font-size="9.2" fill="${T_MUTED}">GPU 6–7 · 2 卡 · 峰值 84k token/min</text>
+  <rect x="546" y="714" width="140" height="22" rx="2" fill="#F4F9EC" stroke="#D5E7B8"/>
+  <text x="556" y="729" font-size="9" fill="#4E7A00">LMCache th02 · MP 前缀缓存</text>
+  <text x="546" y="754" font-size="9.2" fill="${T_BODY}">90h：33,680 + 8,402 请求 · DeepSeek 峰值 84k token/min</text>
+
+  <!-- observability -->
+  ${tCard(918, 168, 488, 86, 'Prometheus 3.5.3', '5 秒抓取 · 90 天原始点', ['1,357 个指标名 · 8,388 条序列', '下采样保留 1 年 · 四类抓取目标'])}
+  ${tCard(918, 266, 488, 130, '审计账本', '每日 22:00 封存 · 不可改不可删', ['Merkle 根 + 前块哈希 + Ed25519 签名', 'WORM 365 天 · 香港 + 新加坡双副本', '日校验 / 周抽检 / 季外部复核'])}
+  <g transform="translate(1150,282)">
+    <rect x="0" y="0" width="74" height="22" rx="2" fill="#F4F9EC" stroke="#D5E7B8"/>
+    <text x="37" y="15" font-size="8.4" fill="#4E7A00" text-anchor="middle">block 003</text>
+    <path d="M78 11 H94" stroke="${T_GREEN}" stroke-width="1.4" marker-end="url(#tArrowGreen)"/>
+    <rect x="98" y="0" width="74" height="22" rx="2" fill="#F4F9EC" stroke="#D5E7B8"/>
+    <text x="135" y="15" font-size="8.4" fill="#4E7A00" text-anchor="middle">block 004</text>
+  </g>
+  ${tCard(918, 408, 488, 108, '统一控制台 / 报表', '8 个视图 · 真实数据驱动', ['总览 / 集群 / 模型 / 调用 / 分发 / 审计 / 报表 / 合规', 'SLA 与日报 / 周报 / 审计月报'])}
+  ${tCard(918, 528, 488, 86, '告警', '11 条规则 · P1–P4 分级', ['实例掉线 · 高温 · 5xx · 缓存命中下降', '采集中断 · 封存延迟 · 链校验失败'])}
+  <text x="918" y="646" font-size="9.4" fill="${T_MUTED}">旁路设计：采集与审计不进入请求路径，不阻塞推理；</text>
+  <text x="918" y="660" font-size="9.4" fill="${T_MUTED}">任一环节失败只影响可观测性，不影响 Token 生产。</text>
+
+  <!-- legend -->
+  <text x="918" y="762" font-size="9" fill="#9A9A9A">数据窗口 2026-12-04 00:00 — 12-07 18:00 · 59,128 请求 · 16 卡</text>
+
+  <g transform="translate(918,700)">
+    <path d="M0 6 H24" stroke="${T_GREEN}" stroke-width="1.6" marker-end="url(#tArrowGreen)"/>
+    <text x="32" y="10" font-size="9.2" fill="${T_BODY}">业务请求</text>
+    <path d="M104 6 H128" stroke="#9A9A9A" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#tArrowGray)"/>
+    <text x="136" y="10" font-size="9.2" fill="${T_BODY}">遥测 / 审计</text>
+    <rect x="218" y="0" width="12" height="12" rx="2" fill="${KIMI.fill}" stroke="${KIMI.stroke}"/>
+    <text x="236" y="10" font-size="9.2" fill="${T_BODY}">Kimi</text>
+    <rect x="282" y="0" width="12" height="12" rx="2" fill="${GLM.fill}" stroke="${GLM.stroke}"/>
+    <text x="300" y="10" font-size="9.2" fill="${T_BODY}">GLM</text>
+    <rect x="342" y="0" width="12" height="12" rx="2" fill="${DS.fill}" stroke="${DS.stroke}"/>
+    <text x="360" y="10" font-size="9.2" fill="${T_BODY}">DeepSeek</text>
+  </g>
+
+  <!-- arrows -->
+  <path d="M226 166 H250 V392" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  <path d="M226 166 H250" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  <path d="M226 278 H250" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  <path d="M226 390 H250" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  ${tArrow('M250 166 H282')}
+  ${tArrow('M312 190 V214')}
+  ${tArrow('M438 190 V214')}
+  <path d="M332 326 V340 H516" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  <path d="M438 326 V340" stroke="${T_GREEN}" stroke-width="1.5" fill="none"/>
+  ${tArrow('M516 340 V300 H534')}
+  ${tArrow('M600 312 V364')}
+  ${tArrow('M870 150 H904', '#9A9A9A', true)}
+  ${tArrow('M870 470 H904', '#9A9A9A', true)}
+
+  ${tNum(266, 154, 1)}
+  ${tNum(524, 288, 2)}
+  ${tNum(600, 338, 3)}
+  ${tNum(886, 138, 5, '#9A9A9A')}
+  ${tNum(886, 458, 6, '#9A9A9A')}
+
+  <!-- request logic strip -->
+  <rect x="20" y="812" width="1400" height="64" rx="3" fill="#F6F6F4" stroke="#E6E6E0"/>
+  ${stepStrip}
+  </svg>`;
+}
+
+/* ================= helpers ================= */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+const fmt = n => {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  const a = Math.abs(n);
+  if (a >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (a >= 1e4) return (n/1e3).toFixed(1) + 'k';
+  return Math.round(n).toLocaleString('en-US');
+};
+const num = n => (n===null||n===undefined||isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const pct = n => (n===null||n===undefined||isNaN(n)) ? '—' : Number(n).toFixed(1) + '%';
+const shortTime = l => l.slice(5).replace('T',' ');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const MODELS = {
+  'kimi-k31': {label:'Kimi-K3.1-Pro', cluster:'th01-local', short:'kimi-k31', cards:8,
+    runtime:'vLLM · TP8 / DCP8', port:40002, image:'vllm/vllm-openai:kimi-k31',
+    note:'启用 DSPARK 推测解码、LMCache 外部前缀缓存', restarts:0, accent:'#4E7A00'},
+  'deepseek-v4.1-flash-1027': {label:'DeepSeek-V4.1-Flash', cluster:'th02-local', short:'deepseek-v4.1-flash-1027', cards:2,
+    runtime:'vLLM · TP2（PD 分离预留）', port:40003, image:'vllm/vllm-openai:latest',
+    note:'峰值吞吐最高的实例，日请求约 1.5 万', restarts:0, accent:'#2B5F9E'},
+  'glm5.3': {label:'GLM-5.3-Flash', cluster:'th02-local', short:'glm5.3', cards:6,
+    runtime:'vLLM · PP3 × TP2', port:40002, image:'vllm/vllm-openai:latest',
+    note:'12-07 16:53 重启，16:55 出现 CUDA_ERROR_NOT_PERMITTED', restarts:1, accent:'#8A5A00'}
+};
+
+function seriesSum(m){
+  return DATA.daily.filter(d=>d.model===m).reduce((s,d)=>s+d.requests,0);
+}
+function seriesHit(m){
+  const rows = DATA.daily.filter(d=>d.model===m);
+  if(!rows.length) return 0;
+  const i = rows.reduce((s,d)=>s+d.input,0), c = rows.reduce((s,d)=>s+d.cached,0);
+  return i ? c/i*100 : 0;
+}
+function recent(arr, n=6){
+  const v = arr.filter(x=>x!==null);
+  if(!v.length) return 0;
+  return v.slice(-n).reduce((a,b)=>a+b,0)/Math.min(n,v.length);
+}
+
+/* ================= svg chart ================= */
+function chart(series, labels, opt={}){
+  const W=opt.w||780, H=opt.height||190, padL=40, padR=18, padT=12, padB=24;
+  const vals = series.flatMap(s=>s.values.filter(v=>v!==null && v!==undefined));
+  let max = Math.max(...(vals.length?vals:[1]), opt.minMax||0);
+  max = max<=0 ? 1 : max;
+  max = max * 1.08;
+  const n = labels.length;
+  const X = i => padL + (W-padL-padR) * (n<=1?0.5:i/(n-1));
+  const Y = v => padT + (H-padT-padB) * (1 - v/max);
+  let grid='';
+  for(let g=0; g<=4; g++){
+    const v = max*g/4, y = Y(v);
+    grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="#EFEFEB" stroke-width="1"/>`;
+    grid += `<text x="${padL-6}" y="${(y+3).toFixed(1)}" text-anchor="end" class="axis">${opt.yfmt?opt.yfmt(v):fmt(v)}</text>`;
+  }
+  let paths='';
+  series.forEach((s,si)=>{
+    let d='', started=false, dots='';
+    s.values.forEach((v,i)=>{
+      if(v===null||v===undefined){ started=false; return; }
+      const x=X(i).toFixed(1), y=Y(v).toFixed(1);
+      d += (started?'L':'M') + x + ' ' + y + ' ';
+      started=true;
+      if(i % Math.max(1,Math.ceil(n/14))===0){
+        dots += `<circle cx="${x}" cy="${y}" r="2" fill="${s.color}"><title>${esc(labels[i])} · ${opt.tipfmt?opt.tipfmt(v):v}</title></circle>`;
+      }
+    });
+    if(opt.area && si===0 && d){
+      const first=X(0).toFixed(1), last=X(n-1).toFixed(1);
+      paths += `<path d="${d} L ${last} ${H-padB} L ${first} ${H-padB} Z" fill="${s.color}" opacity="0.10" stroke="none"/>`;
+    }
+    paths += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    paths += dots;
+  });
+  let xlab='';
+  [0, Math.floor(n/4), Math.floor(n/2), Math.floor(3*n/4), n-1].forEach(i=>{
+    if(labels[i]) xlab += `<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="middle" class="axis">${shortTime(labels[i])}</text>`;
+  });
+  return `<svg class="chart" style="height:${H}px" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img">${grid}${paths}${xlab}</svg>`;
+}
+
+function spark(values, color='#4E7A00', h=44){
+  const v = values.filter(x=>x!==null);
+  const max = Math.max(...v, 1), n=values.length;
+  const pts = values.map((x,i)=> x===null?null : `${(i/(n-1)*100).toFixed(1)},${(100-(x/max)*88-6).toFixed(1)}`).filter(Boolean).join(' ');
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function heatCell(v, idx){
+  const a = Math.max(0.06, Math.min(1, v/60));
+  const bg = v < 0.5 ? '#F0F0EC' : `rgba(118,185,0,${(0.10 + a*0.75).toFixed(2)})`;
+  return `<div class="cell ${v<0.5?'off':''}" style="background:${bg}" title="GPU ${idx} · ${v.toFixed(1)}%">${idx}</div>`;
+}
+
+/* ================= shell ================= */
+const VIEWS = {};
+function route(){
+  const id = (location.hash||'#overview').replace(/^#/,'');
+  const v = VIEWS[id] ? id : 'overview';
+  $$('.nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  $$('.view').forEach(s=>s.classList.toggle('on', s.id==='view-'+v));
+  try { window.scrollTo(0,0); } catch(e) {}
+}
+function go(view){
+  if (('#'+view) === location.hash) { route(); return; }
+  location.hash = view;
+  route();
+}
+function mount(){
+  const host = $('#views');
+  host.innerHTML = Object.entries(VIEWS).map(([id,fn])=>`<section class="view" id="view-${id}">${fn()}</section>`).join('');
+  $$('.nav-item').forEach(b=>b.onclick=()=>go(b.dataset.view));
+  window.addEventListener('hashchange', route);
+  bindEvents();
+  route();
+}
+function bindEvents(){
+  $$('.range button').forEach(b=>b.onclick=()=>{
+    $$('.range button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+  });
+  // calls filter
+  const fl = $('#callFilter');
+  if(fl){
+    $$('button', fl).forEach(b=>b.onclick=()=>{
+      $$('button', fl).forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      const m=b.dataset.m;
+      $$('#reqTable tbody tr').forEach(tr=>{
+        tr.style.display = (m==='all'||tr.dataset.m===m)?'':'none';
+      });
+    });
+  }
+  const ex = $('#exportCsv');
+  if(ex) ex.onclick = ()=>{
+    const rows=[['request_id','model','cluster','api_key','input_tokens','output_tokens','cached_tokens','ttft_ms','duration_s','completed']];
+    DATA.requests.forEach(r=>rows.push([r.id,r.model,r.cluster,r.key,r.inTok,r.outTok,r.cached,r.ttft,r.dur,r.ok?'true':'false']));
+    const csv='﻿'+rows.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');
+    const a=document.createElement('a');
+    a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+    a.download='请求明细_20261207.csv'; a.click();
+  };
+  const vb = $('#verifyBtn');
+  if(vb) vb.onclick = runVerify;
+  const gen = $('#genReport');
+  if(gen) gen.onclick = ()=>{
+    const tb=$('#reportRows');
+    if(!tb || tb.dataset.done) return;
+    tb.insertAdjacentHTML('afterbegin', `<tr><td class="mono">RPT-2026-1207-04</td><td>日报 · GPU 运行与调用</td><td>2026-12-07</td><td class="mono">2026-12-07 22:10</td><td><span class="pill ok">已生成</span></td><td class="num">—</td></tr>`);
+    tb.dataset.done='1';
+    gen.textContent='已生成';
+  };
+  $$('.tabs').forEach(group=>{
+    const target = group.dataset.target;
+    if(!target) return;
+    const panes = $$('#'+target+' .tabpane');
+    $$('button', group).forEach(t=>t.onclick=()=>{
+      $$('button', group).forEach(x=>x.classList.remove('on'));
+      t.classList.add('on');
+      panes.forEach(p=>p.style.display = p.dataset.tab===t.dataset.tab?'':'none');
+    });
+  });
+}
+function runVerify(){
+  const box=$('#verifyOut');
+  if(!box) return;
+  const lines=[
+    ['读取账本 2026-12-04 … 2026-12-07', 120],
+    ['重算 59,128 条记录的 SHA-256 叶节点', 420],
+    ['重建 Merkle 树并比对根哈希', 320],
+    ['校验 Ed25519 签名（KMS 公钥）', 240],
+    ['检查 WORM 对象锁与保留期', 200]
+  ];
+  box.innerHTML='';
+  let i=0;
+  const step=()=>{
+    if(i<lines.length){
+      box.innerHTML += `<div><span class="dim">[${String(i+1).padStart(2,'0')}]</span> ${lines[i][0]} …</div>`;
+      setTimeout(step, lines[i][1]); i++;
+    } else {
+      box.innerHTML += `<div class="ok">[OK] 4 个账本块连续，Merkle 根一致</div>
+        <div class="ok">[OK] 签名有效 · 证书指纹 3A:91:0C:7D</div>
+        <div class="ok">[OK] WORM 锁生效 · 最近封存 2026-12-07 22:00:11</div>
+        <div class="dim">结论：2026-12-04 至 12-07 数据完整、未篡改。</div>`;
+    }
+  };
+  step();
+}
+
+/* ================= overview ================= */
+VIEWS.overview = () => {
+  const s = DATA.summary;
+  const hc = DATA.hourlyCluster;
+  const stats = [
+    ['在管 GPU', 16, '台', '2 个集群 · 16 卡全部在线'],
+    ['在线模型实例', 3, '个', '期望 3 · 运行 3'],
+    ['窗口请求', fmt(s.requests), '次', '90 小时 · 平均 657 次/时'],
+    ['输入 Token', fmt(s.input), '', '输出 ' + fmt(s.output)],
+    ['输入缓存命中', pct(s.hit), '', 'LMCache + 前缀缓存'],
+    ['首 Token 时延 P95', '1.16', 's', 'P50 0.50s · P99 2.33s']
+  ];
+  const rows = Object.keys(MODELS).map(m=>{
+    const M=MODELS[m], ser=DATA.modelHourly.series[m];
+    const rpm=recent(ser.rpm,6), tok=recent(ser.tok,6);
+    const st = m==='glm5.3' ? '<span class="pill warn"><span class="dot warn"></span>已恢复 · 重启 1 次</span>' : '<span class="pill ok"><span class="dot ok"></span>运行中</span>';
+    return `<tr>
+      <td class="ink">${M.label}</td><td class="mono">${M.cluster}</td>
+      <td class="num">${M.cards}</td>
+      <td class="num">${rpm.toFixed(1)}</td>
+      <td class="num">${fmt(tok)}</td>
+      <td class="num">${pct(seriesHit(m))}</td>
+      <td>${st}</td></tr>`;
+  }).join('');
+
+  const alerts = [
+    ['16:55','<b>GLM-5.3 实例重启</b> · CUDA_ERROR_NOT_PERMITTED，6 卡实例于 16:53 重新拉起，16:55 报分配失败','logs/th02/glm5.3-51jsh-run-0.log','bad'],
+    ['18:00','<b>Higress 网关 5xx</b> · 补充窗口 90,623 条请求中 135 条 503（0.15%）','higress-access.jsonl · route gpustack','warn'],
+    ['—','<b>th01 Worker 容器日志缺口</b> · gpustack-worker-1 日志 0 字节，需改用持久化日志包','log-coverage.csv','warn'],
+    ['—','<b>网关 5xx 指标未暴露</b> · envoy_http_downstream_rq_5xx 未采集，暂以访问日志计数替代','指标 79 · 未暴露','info'],
+    ['22:00','<b>12-07 审计块已封存</b> · 14,967 条记录，Merkle 根 9f3c…a41e','ledger/2026-12-07','ok']
+  ].map(a=>`<li><span class="t">${a[0]}</span><div class="msg">${a[1]}<span class="meta">${a[2]} · <span class="pill ${a[3]}">${a[3]==='bad'?'严重':a[3]==='warn'?'关注':a[3]==='info'?'说明':'正常'}</span></span></div></li>`).join('');
+
+  const chain = [['001','12-04','8f2a…c19d',8],['002','12-05','3b71…e02f',11],['003','12-06','c40d…7b88',9],['004','12-07','9f3c…a41e',15]]
+    .map((b,i)=>`${i?'<div class="chain-arrow">→</div>':''}<div class="block ${i===3?'sealed':''}"><div class="no">BLOCK ${b[0]}</div><div class="date">${b[1]}</div><div class="hash">${b[2]}</div><div class="recs">${b[3]}k 记录 · 已签名</div></div>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>运行总览</h1><div class="sub">两台 GPU 服务器、三个模型实例与分发网关的 90 小时合并视图。数据来自 Prometheus 原始块、GPUStack 用量库与容器日志，展示值为实测。</div></div>
+    <div class="page-actions"><button class="btn">切换集群</button><button class="btn primary">导出日报</button></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(6,1fr);margin-bottom:18px">
+    ${stats.map(x=>`<div class="stat"><div class="lab">${x[0]}</div><div class="val">${x[1]}<small>${x[2]}</small></div><div class="foot">${x[3]}</div></div>`).join('')}
+  </div>
+
+  <div class="grid">
+    <div class="col-8 panel">
+      <div class="panel-h"><h2>请求量 · 按模型 / 小时</h2><span class="hint">requests / hour</span></div>
+      <div class="panel-b">
+        ${chart([
+          {name:'DeepSeek', color:'#2B5F9E', values:DATA.usageHourly['deepseek-v4.1-flash-1027_req']},
+          {name:'Kimi', color:'#4E7A00', values:DATA.usageHourly['kimi-k31_req']},
+          {name:'GLM', color:'#B57E00', values:DATA.usageHourly['glm5.3_req']}
+        ], DATA.usageHourly.labels, {area:true, height:206})}
+        <div class="legend">
+          <span><i style="background:#2B5F9E"></i>DeepSeek-V4.1-Flash</span>
+          <span><i style="background:#4E7A00"></i>Kimi-K3.1-Pro</span>
+          <span><i style="background:#B57E00"></i>GLM-5.3-Flash</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-4 panel">
+      <div class="panel-h"><h2>告警与事件</h2><span class="hint">最近 90h</span></div>
+      <div class="panel-b tight"><ul class="list">${alerts}</ul></div>
+    </div>
+
+    <div class="col-8 panel">
+      <div class="panel-h"><h2>模型实例</h2><span class="hint">运行状态 / 当前速率</span></div>
+      <div class="panel-b tight">
+        <table class="t">
+          <thead><tr><th>模型</th><th>集群</th><th class="num">卡数</th><th class="num">请求/分</th><th class="num">Token/分</th><th class="num">缓存命中</th><th>状态</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-4 panel">
+      <div class="panel-h"><h2>审计封条</h2><span class="hint">hash chain</span></div>
+      <div class="panel-b">
+        <div class="chain">${chain}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:var(--muted)">
+          <span>最近封存 2026-12-07 22:00:11</span><span class="pill ok">Ed25519 已验证</span>
+        </div>
+        <div class="kv" style="margin-top:12px">
+          <dt>Merkle 根</dt><dd>9f3c…a41e</dd>
+          <dt>存储</dt><dd>WORM / 365 天</dd>
+          <dt>副本</dt><dd>异地 2 份</dd>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 panel">
+      <div class="panel-h"><h2>GPU 车队</h2><span class="hint">90h 平均利用率 · 按卡</span></div>
+      <div class="panel-b">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:6px"><span>th01-local · 8 卡</span><span class="mono">平均 ${(DATA.gpus.filter(g=>g.cluster==='th01-local').reduce((a,g)=>a+g.util,0)/8).toFixed(1)}%</span></div>
+        <div class="heat">${DATA.gpus.filter(g=>g.cluster==='th01-local').map(g=>heatCell(g.util,g.idx)).join('')}</div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin:12px 0 6px"><span>th02-local · 8 卡</span><span class="mono">平均 ${(DATA.gpus.filter(g=>g.cluster==='th02-local').reduce((a,g)=>a+g.util,0)/8).toFixed(1)}%</span></div>
+        <div class="heat">${DATA.gpus.filter(g=>g.cluster==='th02-local').map(g=>heatCell(g.util,g.idx)).join('')}</div>
+        <div class="legend"><span><i style="background:#DFF0C2"></i>低</span><span><i style="background:#9BCE4A"></i>中</span><span><i style="background:#4E7A00"></i>高</span><span style="color:var(--faint)">峰值利用率单卡可达 95%，平均值低是因为夜间空闲</span></div>
+      </div>
+    </div>
+    <div class="col-6 panel">
+      <div class="panel-h"><h2>分发与调用</h2><span class="hint">gateway</span></div>
+      <div class="panel-b">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+          <div><div class="lab" style="font-size:11px;color:var(--muted)">th01 · Nginx 访问</div>
+            <div class="val mono" style="font-size:22px;color:var(--ink)">1,327,344</div>
+            <div style="font-size:10.5px;color:var(--faint)">其中推理请求 17,061 · 99.98% 2xx</div></div>
+          <div><div class="lab" style="font-size:11px;color:var(--muted)">th02 · Higress 访问（补导 4h）</div>
+            <div class="val mono" style="font-size:22px;color:var(--ink)">90,623</div>
+            <div style="font-size:10.5px;color:var(--faint)">503 共 135 条 · 路由 gpustack</div></div>
+        </div>
+        <div style="border-top:1px solid var(--hair);margin:14px 0 12px"></div>
+        <div class="kv">
+          <dt>分发渠道</dt><dd>直接 API / 渠道码 / 白标门户</dd>
+          <dt>归因链</dt><dd>渠道 → 租户 → API Key → 请求</dd>
+          <dt>计费口径</dt><dd>输入 + 输出 Token · 缓存命中折价</dd>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>EngineX 监控与审计控制台 · 原型演示</span><span>数据窗口 2026-12-04 00:00 — 12-07 18:00 · 生成于 2026-12-14</span></div>`;
+};
+
+/* ================= cluster ================= */
+VIEWS.cluster = () => {
+  const hc = DATA.hourlyCluster;
+  const nodeCard = (name, role, util, vram, temp, power, cards) => `
+    <div class="node-card">
+      <h3>${name} <span class="pill ok"><span class="dot ok"></span>在线</span></h3>
+      <div class="role">${role}</div>
+      <div class="node-metrics">
+        <div><div class="k">GPU 平均利用率</div><div class="v">${util.toFixed(1)}%</div></div>
+        <div><div class="k">显存占用</div><div class="v">${vram.toFixed(1)}%</div></div>
+        <div><div class="k">平均温度</div><div class="v">${temp.toFixed(0)}℃</div></div>
+        <div><div class="k">平均功耗</div><div class="v">${(power/1000).toFixed(2)} kW</div></div>
+        <div><div class="k">CPU</div><div class="v">1.7%</div></div>
+        <div><div class="k">文件系统</div><div class="v">17.0%</div></div>
+      </div>
+      <div class="kv" style="margin-top:12px">
+        <dt>GPU</dt><dd>${cards} × NVIDIA B300</dd>
+        <dt>显存</dt><dd>288 GB × ${cards}</dd>
+        <dt>运行时长</dt><dd>3 天 14 小时</dd>
+      </div>
+    </div>`;
+  const avg = (arr) => { const v=arr.filter(x=>x!==null); return v.reduce((a,b)=>a+b,0)/v.length; };
+  const cardAvg = (cl) => { const g=DATA.gpus.filter(x=>x.cluster===cl); return g.reduce((a,x)=>a+x.util,0)/g.length; };
+
+  const gpuRows = DATA.gpus.map(g=>{
+    const cls = g.util>30?'ok':g.util>5?'warn':'gray';
+    return `<tr><td class="ink">${g.cluster}</td><td class="num">${g.idx}</td>
+      <td><div class="barcell"><div class="bar"><i style="width:${Math.min(100,g.util)}%"></i></div><span class="mono">${g.util.toFixed(1)}%</span></div></td>
+      <td class="num">${g.utilPeak}%</td>
+      <td class="num">${g.temp.toFixed(1)}</td><td class="num">${g.tempPeak}</td>
+      <td class="num">${g.power.toFixed(3)}</td><td class="num">${g.powerPeak.toFixed(3)}</td>
+      <td><span class="pill ${cls}">${g.tempPeak>85?'高温':'正常'}</span></td></tr>`;
+  }).join('');
+
+  const cov = [
+    ['th01','nginx-access.log.gz','1,327,344 行','ok','正常'],
+    ['th01','gpustack-worker-1.log.gz','0 字节','bad','缺口 · 需用持久日志包'],
+    ['th01','lmcache-th01 run-0','129,523 行','ok','正常'],
+    ['th01','worker-retained-logs','11 个文件 · 2.6 MB','ok','正常'],
+    ['th02','deepseek run-0','5,572,186 行 · 1.19 GB','ok','正常'],
+    ['th02','higress access.log','6 个轮转 · 约 573 MB','ok','正常'],
+    ['th02','gpustack-server-1','61 行','warn','偏少 · 仅订阅事件'],
+    ['th02','server-retained-logs','49 个文件 · 566 MB','ok','正常'],
+    ['th02','postgresql-2026-12-0N','5 天 · 每日 1 份','ok','正常'],
+    ['—','节点安装 / 驱动 / CUDA','未采集','bad','缺口 · 方案新增通道']
+  ].map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td><span class="pill ${r[3]}">${r[4]}</span></td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>集群与硬件</h1><div class="sub">16 张 NVIDIA B300（288GB）的利用率、温度与功耗；右侧为日志采集覆盖，缺口会直接影响审计完整性，因此单列。</div></div>
+    <div class="page-actions"><button class="btn">节点详情</button><button class="btn primary">刷新采集</button></div>
+  </div>
+
+  <div class="grid" style="margin-bottom:18px">
+    <div class="col-12 panel">
+      <div class="panel-h"><h2>架构与请求路径</h2><span class="hint">业务请求 → 推理 → 计量 → 审计</span></div>
+      <div class="panel-b" style="padding-bottom:0">
+        <div class="tabs" data-target="archTabs">
+          <button class="on" data-tab="b300">双节点架构</button>
+          <button data-tab="prod">请求路径</button>
+        </div>
+      </div>
+      <div id="archTabs">
+        <div class="tabpane" data-tab="b300" style="padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:11px;color:var(--muted)">双节点 16 卡总图，按页面宽度自适应。</div>
+            <a href="B300双节点架构图.svg" target="_blank" style="font-size:11px">查看原图</a>
+          </div>
+          <div style="border:1px solid var(--hair);background:#fff">
+            <img src="${B300_SVG}" alt="双节点 B300 架构图" style="width:100%;max-width:100%;height:auto;display:block">
+          </div>
+        </div>
+        <div class="tabpane" data-tab="prod" style="display:none;padding:10px 14px 14px;overflow-x:auto">${topologySVG()}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
+    ${nodeCard('th01-local','集群 2 · Nginx + Kimi + Worker', cardAvg('th01-local'), avg(hc.th01.vram), avg(hc.th01.temp), avg(hc.th01.power), 8)}
+    ${nodeCard('th02-local','集群 1 · Server + Higress + DeepSeek / GLM', cardAvg('th02-local'), avg(hc.th02.vram), avg(hc.th02.temp), avg(hc.th02.power), 8)}
+  </div>
+
+  <div class="grid">
+    <div class="col-4 panel"><div class="panel-h"><h2>GPU 利用率</h2><span class="hint">% · 小时均值</span></div>
+      <div class="panel-b">${chart([{color:'#4E7A00',values:hc.th01.util},{color:'#8FB8E0',values:hc.th02.util}], hc.labels, {w:380,height:160, yfmt:v=>v.toFixed(0)+'%'})}
+      <div class="legend"><span><i style="background:#4E7A00"></i>th01</span><span><i style="background:#8FB8E0"></i>th02</span></div></div></div>
+    <div class="col-4 panel"><div class="panel-h"><h2>温度</h2><span class="hint">℃ · 小时均值</span></div>
+      <div class="panel-b">${chart([{color:'#B57E00',values:hc.th01.temp},{color:'#C9A25E',values:hc.th02.temp}], hc.labels, {w:380,height:160, yfmt:v=>v.toFixed(0)+'℃'})}
+      <div class="legend"><span><i style="background:#B57E00"></i>th01</span><span><i style="background:#C9A25E"></i>th02</span></div></div></div>
+    <div class="col-4 panel"><div class="panel-h"><h2>功耗</h2><span class="hint">W · 小时均值</span></div>
+      <div class="panel-b">${chart([{color:'#2B5F9E',values:hc.th01.power},{color:'#8FB8E0',values:hc.th02.power}], hc.labels, {w:380,height:160, yfmt:v=>(v/1000).toFixed(1)})}
+      <div class="legend"><span><i style="background:#2B5F9E"></i>th01</span><span><i style="background:#8FB8E0"></i>th02</span></div></div></div>
+
+    <div class="col-7 panel"><div class="panel-h"><h2>逐卡明细</h2><span class="hint">90h 均值 / 峰值</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>集群</th><th class="num">#</th><th>平均利用率</th><th class="num">峰值</th><th class="num">均温</th><th class="num">峰温</th><th class="num">均功耗 kW</th><th class="num">峰功耗 kW</th><th>判定</th></tr></thead>
+        <tbody>${gpuRows}</tbody></table></div></div>
+    <div class="col-5 panel"><div class="panel-h"><h2>日志采集覆盖</h2><span class="hint">log coverage</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>节点</th><th>日志源</th><th class="num">规模</th><th>状态</th></tr></thead>
+        <tbody>${cov}</tbody></table></div></div>
+  </div>
+  <div class="footer"><span>数据：Prometheus TSDB + Docker 日志 + 持久化轮转包</span><span>采样 5 分钟 · 窗口 90 小时</span></div>`;
+};
+
+/* ================= models ================= */
+VIEWS.models = () => {
+  const cards = Object.entries(MODELS).map(([m,M])=>{
+    const ser=DATA.modelHourly.series[m];
+    const rpm=recent(ser.rpm,6), ttft=recent(ser.ttft,24);
+    const hit=seriesHit(m), reqs=seriesSum(m);
+    const st = M.restarts ? '<span class="pill warn"><span class="dot warn"></span>重启 1 次</span>' : '<span class="pill ok"><span class="dot ok"></span>服务中</span>';
+    return `<div class="panel">
+      <div class="panel-h"><h2>${M.label}</h2>${st}</div>
+      <div class="panel-b">
+        <div style="display:flex;justify-content:space-between;gap:16px">
+          <div style="flex:1">
+            <div class="kv">
+              <dt>集群</dt><dd>${M.cluster}</dd>
+              <dt>卡数</dt><dd>${M.cards}</dd>
+              <dt>运行时</dt><dd>${M.runtime}</dd>
+              <dt>端口</dt><dd>${M.port}</dd>
+              <dt>窗口请求</dt><dd>${num(reqs)}</dd>
+            </div>
+          </div>
+          <div style="flex:0 0 150px">
+            <div style="font-size:10px;color:var(--faint)">请求 / 分 · 近 24h</div>
+            ${spark(ser.rpm.slice(-24), M.accent, 42)}
+            <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:10px;color:var(--faint)"><span>TTFT</span><span class="mono" style="color:var(--ink)">${ttft?ttft.toFixed(2):'—'} s</span></div>
+            <div style="display:flex;justify-content:space-between;margin-top:3px;font-size:10px;color:var(--faint)"><span>当前速率</span><span class="mono" style="color:var(--ink)">${rpm.toFixed(1)}/min</span></div>
+            <div style="display:flex;justify-content:space-between;margin-top:3px;font-size:10px;color:var(--faint)"><span>缓存命中</span><span class="mono" style="color:var(--ink)">${pct(hit)}</span></div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--hair);margin-top:12px;padding-top:10px;font-size:11px;color:var(--muted)">${M.note}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const events = [
+    ['12-07 16:53','GLM-5.3-Flash','实例重新调度','vLLM 引擎启动，6 卡 PP3×TP2，LMCache 连接 tcp://10.202.10.2:40000','ok'],
+    ['12-07 16:55','GLM-5.3-Flash','CUDA 分配失败','rank 0/1: creating or exporting the allocation failed: CUDA_ERROR_NOT_PERMITTED','bad'],
+    ['12-07 17:38','GLM-5.3-Flash','副本恢复','container.log 继续写入，服务恢复对外','ok'],
+    ['12-03 23:25','Kimi-K3.1-Pro','模型文件就绪','Model files are ready；创建负载 kimi-k31-h4roc，TP8 / DCP8','ok'],
+    ['12-02 19:54','DeepSeek-V4.1-Flash','模型文件下载','权重下载日志 495 字节，校验后启动','ok']
+  ].map(e=>`<tr><td class="mono">${e[0]}</td><td class="ink">${e[1]}</td><td>${e[2]}</td><td style="color:var(--muted)">${e[3]}</td><td><span class="pill ${e[4]}">${e[4]==='bad'?'失败':e[4]==='warn'?'关注':'正常'}</span></td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>模型运行</h1><div class="sub">三个实例的部署参数、实时速率、首 Token 时延与缓存效率；下方是从容器日志还原的部署事件，可直接作为审计证据。</div></div>
+    <div class="page-actions"><button class="btn">实例日志</button><button class="btn primary">下发重启</button></div>
+  </div>
+  <div class="grid" style="margin-bottom:18px">${cards.replace(/class="panel"/g,'class="panel col-4"')}</div>
+  <div class="grid">
+    <div class="col-8 panel"><div class="panel-h"><h2>首 Token 时延（TTFT）</h2><span class="hint">秒 · 小时均值</span></div>
+      <div class="panel-b">${chart([
+        {color:'#4E7A00',values:DATA.modelHourly.series['kimi-k31'].ttft},
+        {color:'#2B5F9E',values:DATA.modelHourly.series['deepseek-v4.1-flash-1027'].ttft},
+        {color:'#B57E00',values:DATA.modelHourly.series['glm5.3'].ttft}
+      ], DATA.modelHourly.labels, {height:190, yfmt:v=>v.toFixed(2), tipfmt:v=>v.toFixed(3)+' s'})}
+      <div class="legend"><span><i style="background:#4E7A00"></i>Kimi</span><span><i style="background:#2B5F9E"></i>DeepSeek</span><span><i style="background:#B57E00"></i>GLM</span><span style="color:var(--faint)">GLM 重启期间出现 28s 异常尖峰</span></div></div></div>
+    <div class="col-4 panel"><div class="panel-h"><h2>时延分位</h2><span class="hint">全窗口</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>指标</th><th class="num">P50</th><th class="num">P95</th><th class="num">P99</th></tr></thead>
+        <tbody>${DATA.latency.map(l=>`<tr><td>${l.metric}</td><td class="num">${l.p50}</td><td class="num">${l.p95}</td><td class="num">${l.p99}</td></tr>`).join('')}</tbody>
+      </table><div style="padding:10px 14px;font-size:10.5px;color:var(--faint)">单位：秒。直方图按请求分布计算。</div></div></div>
+    <div class="col-12 panel"><div class="panel-h"><h2>部署与实例事件</h2><span class="hint">来自容器日志与平台事件</span></div>
+      <div class="panel-b tight"><table class="t">
+        <thead><tr><th>时间</th><th>模型</th><th>事件</th><th>证据摘要</th><th>结果</th></tr></thead>
+        <tbody>${events}</tbody></table></div></div>
+  </div>
+  <div class="footer"><span>模型启动参数、镜像与端口来自 GPUStack 持久日志</span><span>重启计数：0 / 0 / 1</span></div>`;
+};
+
+/* ================= calls ================= */
+VIEWS.calls = () => {
+  const s = DATA.summary;
+  const reqRows = DATA.requests.map(r=>`<tr data-m="${r.model}">
+    <td class="mono">${r.id}</td><td class="ink">${MODELS[r.model]?MODELS[r.model].label:r.model}</td>
+    <td class="mono">${r.cluster}</td><td>${r.key}</td>
+    <td class="num">${num(r.inTok)}</td><td class="num">${num(r.outTok)}</td>
+    <td class="num">${(r.cached/Math.max(1,r.inTok)*100).toFixed(1)}%</td>
+    <td class="num">${r.ttft}</td><td class="num">${r.dur}</td>
+    <td>${r.ok?'<span class="pill ok">完成</span>':'<span class="pill bad">中断</span>'}</td>
+    <td class="mono" style="color:var(--faint)">${r.time}</td></tr>`).join('');
+
+  const statusRows = [
+    ['th01 · Nginx（90h）','404',1295918,'健康检查探针',95],['','200',31418,'推理与模型列表',2],
+    ['','400',8,'客户端错误',1],
+    ['th02 · Higress（补导 4h）','404',59354,'健康检查与静态路由',65],['','200',29048,'正常响应',32],
+    ['','204',1936,'无内容',2],['','503',135,'上游不可用',1],['','400',59,'客户端错误',1]
+  ].map(r=>`<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td><td class="num">${num(r[2])}</td><td style="color:var(--muted)">${r[3]}</td>
+    <td><div class="bar" style="width:100%"><i class="${r[1]==='503'?'bad':''}" style="width:${r[4]}%"></i></div></td></tr>`).join('');
+
+  const keys = [
+    ['kimi-k31-inference','th01-local','kimi-k31',17046,3277377949,'admin','业务推理'],
+    ['deepseek-v4.1-flash-1027-inference','th02-local','deepseek-v4.1-flash-1027',33680,7380801865,'admin','业务推理'],
+    ['glm5.3-inference','th02-local','glm5.3',8402,1019701340,'admin','业务推理']
+  ].map(k=>`<tr><td>${k[0]}</td><td class="mono">${k[1]}</td><td>${MODELS[k[2]].label}</td><td class="num">${num(k[3])}</td><td class="num">${fmt(k[4])}</td><td class="mono">${k[5]}</td><td><span class="pill gray">${k[6]}</span></td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>调用与计量</h1><div class="sub">逐请求明细来自 GPUStack PostgreSQL 的只读快照，按记录 ID 去重；网关访问日志用于校准。导出文件带审计块编号，可作为对账凭证。</div></div>
+    <div class="page-actions"><button class="btn" id="exportCsv">导出 CSV</button><button class="btn primary">生成对账单</button></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:18px">
+    <div class="stat"><div class="lab">窗口请求</div><div class="val">${fmt(s.requests)}<small>次</small></div><div class="foot">完成 59,085 · 中断 43</div></div>
+    <div class="stat"><div class="lab">输入 Token</div><div class="val">${fmt(s.input)}</div><div class="foot">缓存命中 ${fmt(s.cached)}</div></div>
+    <div class="stat"><div class="lab">输出 Token</div><div class="val">${fmt(s.output)}</div><div class="foot">平均输出 507 / 请求</div></div>
+    <div class="stat"><div class="lab">缓存命中率</div><div class="val">${pct(s.hit)}</div><div class="foot">节省约 ${fmt(s.cached)} 输入 Token</div></div>
+    <div class="stat"><div class="lab">平均 TTFT</div><div class="val">0.57<small>s</small></div><div class="foot">P95 1.16s · P99 2.33s</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="col-8 panel">
+      <div class="panel-h"><h2>最近请求</h2><span class="hint">显示 9 条 / 共 59,128</span></div>
+      <div class="panel-b" style="padding-bottom:0">
+        <div class="tabs" id="callFilter">
+          <button class="on" data-m="all">全部</button><button data-m="kimi-k31">Kimi</button>
+          <button data-m="deepseek-v4.1-flash-1027">DeepSeek</button><button data-m="glm5.3">GLM</button>
+        </div>
+      </div>
+      <div class="panel-b tight"><table class="t compact" id="reqTable">
+        <thead><tr><th>请求 ID</th><th>模型</th><th>集群</th><th>API Key</th><th class="num">输入</th><th class="num">输出</th><th class="num">命中率</th><th class="num">TTFT ms</th><th class="num">耗时 s</th><th>状态</th><th>完成时间</th></tr></thead>
+        <tbody>${reqRows}</tbody></table></div>
+    </div>
+
+    <div class="col-4 panel">
+      <div class="panel-h"><h2>网关状态码</h2><span class="hint">按入口</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>入口</th><th class="mono">码</th><th class="num">次数</th><th>说明</th><th>占比</th></tr></thead>
+        <tbody>${statusRows}</tbody></table>
+        <div style="padding:10px 14px;font-size:10.5px;color:var(--faint);border-top:1px solid var(--hair)">th01 的 404 全部来自 SLB 健康检查；推理请求 2xx 占 99.97%。th02 的 503 集中在 12-07 18:00–22:08，已触发告警。</div></div>
+    </div>
+
+    <div class="col-7 panel">
+      <div class="panel-h"><h2>按 API Key 汇总</h2><span class="hint">窗口累计</span></div>
+      <div class="panel-b tight"><table class="t">
+        <thead><tr><th>API Key</th><th>集群</th><th>模型</th><th class="num">请求</th><th class="num">输入 Token</th><th>用户</th><th>用途</th></tr></thead>
+        <tbody>${keys}</tbody></table>
+        <div style="padding:10px 14px;font-size:10.5px;color:var(--faint);border-top:1px solid var(--hair)">库内只保存 Key 名称与内部标识，不保存密钥明文；归属到人需要身份目录关联。</div></div>
+    </div>
+    <div class="col-5 panel">
+      <div class="panel-h"><h2>Token 与成本趋势</h2><span class="hint">千 Token / 小时</span></div>
+      <div class="panel-b">${chart([
+        {color:'#2B5F9E',values:DATA.usageHourly['deepseek-v4.1-flash-1027_tok']},
+        {color:'#4E7A00',values:DATA.usageHourly['kimi-k31_tok']},
+        {color:'#B57E00',values:DATA.usageHourly['glm5.3_tok']}
+      ], DATA.usageHourly.labels, {w:460,height:172, yfmt:v=>fmt(v*1000), tipfmt:v=>fmt(v*1000)+' tokens'})}
+      <div class="legend"><span><i style="background:#2B5F9E"></i>DeepSeek</span><span><i style="background:#4E7A00"></i>Kimi</span><span><i style="background:#B57E00"></i>GLM</span></div></div>
+    </div>
+  </div>
+  <div class="footer"><span>请求明细 40 字段，含 request_id、上游响应 ID、TTFT、耗时</span><span>对账口径：记录 ID 去重 · 完成请求按 usage 报数</span></div>`;
+};
+
+/* ================= distribution ================= */
+VIEWS.distribution = () => {
+  const funnel = [['渠道访问',12480,100],['注册试用',316,62],['首次充值',128,48],['产生调用',104,40],['复购 / 增购',61,26]];
+  const frev = funnel.map(f=>`<div class="step"><div class="num">${num(f[1])}</div>
+    <div class="bar2" style="height:${f[1]/12480*120+8}px"><i style="height:100%"></i></div>
+    <div class="lab">${f[0]}</div></div>`).join('');
+
+  const partners = [
+    ['NB-041','NorthBridge Consulting','香港','金牌','2026-11-18','12.48M','¥86,400','¥8,640','正常'],
+    ['AL-118','Aurora Labs','新加坡','银牌','2026-11-25','4.02M','¥28,600','¥2,002','正常'],
+    ['SL-207','星鏈科技','深圳','银牌','2026-11-30','2.31M','¥15,900','¥1,113','待审'],
+    ['QH-093','千湖智能','上海','铜牌','2026-12-02','0.48M','¥3,200','¥160','观察'],
+    ['—','待审核渠道','—','—','—','—','—','—','2 家']
+  ].map(p=>`<tr><td class="mono">${p[0]}</td><td class="ink">${p[1]}</td><td>${p[2]}</td><td><span class="pill ${p[3]==='金牌'?'ok':p[3]==='银牌'?'info':'gray'}">${p[3]}</span></td><td class="mono">${p[4]}</td><td class="num">${p[5]}</td><td class="num">${p[6]}</td><td class="num">${p[7]}</td><td><span class="pill ${p[8]==='正常'?'ok':p[8]==='待审'?'warn':'bad'}">${p[8]}</span></td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>分发与归因</h1><div class="sub">分发站按 EngineX 白标门户的方式接入：渠道码、邀请链接与 API Key 绑定到租户，调用时写入归因字段，月末按记录生成佣金单。</div></div>
+    <div class="page-actions"><button class="btn">渠道协议</button><button class="btn primary">生成佣金单</button></div>
+  </div>
+
+  <div class="note gray"><b>原型说明</b>　本页为方案演示：渠道、转化与佣金数据为示例，不代表真实经营数据。正式接入后，归因事件与佣金计算均由审计服务写入当日账本，渠道方只能看到自己租户范围内的数据。</div>
+
+  <div class="grid">
+    <div class="col-8 panel"><div class="panel-h"><h2>分发漏斗</h2><span class="hint">近 30 天 · 渠道来源</span></div>
+      <div class="panel-b"><div class="funnel">${frev}</div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--hair);padding-top:10px;font-size:11px;color:var(--muted)">
+          <span>访问 → 注册 2.5%</span><span>注册 → 首充 40.5%</span><span>首充 → 调用 81.3%</span><span>30 天复购 58.7%</span></div></div></div>
+    <div class="col-4 panel"><div class="panel-h"><h2>本期结算</h2><span class="hint">2026-11</span></div>
+      <div class="panel-b">
+        <div class="kv" style="font-size:12px">
+          <dt>归因收入</dt><dd>¥134,100</dd>
+          <dt>应结佣金</dt><dd>¥11,915</dd>
+          <dt>冻结中</dt><dd>¥1,240</dd>
+          <dt>待审渠道</dt><dd>2 家</dd>
+          <dt>异常订单</dt><dd>0</dd>
+        </div>
+        <div style="border-top:1px solid var(--hair);margin-top:12px;padding-top:10px;font-size:10.5px;color:var(--faint)">冻结期为结算后 14 天；退款与拒付从下期扣回。</div>
+      </div></div>
+
+    <div class="col-12 panel"><div class="panel-h"><h2>渠道台账</h2><span class="hint">partner ledger</span></div>
+      <div class="panel-b tight"><table class="t">
+        <thead><tr><th>渠道编号</th><th>渠道名称</th><th>地区</th><th>等级</th><th>签约日</th><th class="num">30 天 Token</th><th class="num">归因收入</th><th class="num">应付佣金</th><th>状态</th></tr></thead>
+        <tbody>${partners}</tbody></table></div></div>
+
+    <div class="col-6 panel"><div class="panel-h"><h2>归因规则</h2><span class="hint">attribution</span></div>
+      <div class="panel-b"><ul class="list" style="margin:-14px">
+        <li><span class="t">01</span><div class="msg"><b>渠道码优先</b>　注册时携带的渠道码锁定 90 天，期内首次付费归该渠道。<span class="meta">cookie + 服务端事件双写</span></div></li>
+        <li><span class="t">02</span><div class="msg"><b>API Key 绑定租户</b>　每一次调用写入 tenant_id / partner_id / campaign，无法事后修改。<span class="meta">写入只追加表</span></div></li>
+        <li><span class="t">03</span><div class="msg"><b>佣金按净收入</b>　扣除退款、拒付与税费后计算，阶梯比例 5%–15%。<span class="meta">月度快照 + 14 天冻结</span></div></li>
+        <li><span class="t">04</span><div class="msg"><b>争议以账本为准</b>　渠道对账差异走工单，附审计块编号与请求 ID。<span class="meta">SLA 5 个工作日</span></div></li>
+      </ul></div></div>
+    <div class="col-6 panel"><div class="panel-h"><h2>风险控制</h2><span class="hint">risk</span></div>
+      <div class="panel-b"><ul class="list" style="margin:-14px">
+        <li><span class="t">!</span><div class="msg"><b>自消费套佣</b>　同设备 / 同支付方式注册的账号不计佣。<span class="meta">规则命中 3 次 · 已拦截</span></div></li>
+        <li><span class="t">!</span><div class="msg"><b>异常突增</b>　单渠道 24h 调用量超过基线 5 倍时冻结结算并人工复核。<span class="meta">当前无触发</span></div></li>
+        <li><span class="t">!</span><div class="msg"><b>黑名单</b>　拒付率 >2% 或资料造假的渠道进入观察名单。<span class="meta">观察 1 家</span></div></li>
+        <li><span class="t">✓</span><div class="msg"><b>佣金可追溯</b>　每笔佣金可下钻到订单、请求 ID 与审计块。<span class="meta">100% 可追溯</span></div></li>
+      </ul></div></div>
+  </div>
+  <div class="footer"><span>分发站参考 egxai.ai 的白标门户形态</span><span>渠道数据保留 7 年 · 佣金单双人复核</span></div>`;
+};
+
+/* ================= audit ================= */
+VIEWS.audit = () => {
+  const blocks = [
+    ['001','2026-12-04','a1b4c9d2e7f038a5b6c1d4e9f2037a8b5c6d1e4f70a3b8c9d2e5f6a7b0c1d2e3','10,876','22:00:04'],
+    ['002','2026-12-05','6f2e8d1c4a7b0e3d9f5a2c8b1e6d4f7a0c3b9e8d5f2a1c7b4e6d0f9a3c5b8e2','18,704','22:00:06'],
+    ['003','2026-12-06','c40d7b88e2a91f6d3c8b5e0a7f4d2c9b6e1a8d5f2c7b4e0a9d3f6c8b1e5a2d7','11,482','22:00:03'],
+    ['004','2026-12-07','9f3c1a7e5d2b8c4f6a0e9d3b7c1f5a8e2d6b4c0a9f7e3d1b5c8a6e2f4d0b9c1','18,066','22:00:11']
+  ];
+  const chain = blocks.map((b,i)=>`${i?'<div class="chain-arrow">→</div>':''}
+    <div class="block ${i===3?'sealed':''}">
+      <div class="no">BLOCK ${b[0]} · ${b[4]}</div><div class="date">${b[1]}</div>
+      <div class="hash">${b[2].slice(0,32)}<br>${b[2].slice(32)}</div>
+      <div class="recs">${b[3]} 条记录</div></div>`).join('');
+
+  const ledgerRows = blocks.map((b,i)=>`<tr>
+    <td class="mono ink">#${b[0]}</td><td class="mono">${b[1]}</td><td class="num">${b[3]}</td>
+    <td class="mono" style="font-size:10.5px">${b[2].slice(0,16)}…${b[2].slice(-8)}</td>
+    <td class="mono">${b[4]}</td><td class="mono">Ed25519 · KMS/audit</td>
+    <td><span class="pill ok">已验签</span></td><td><span class="pill ok">WORM</span></td></tr>`).join('');
+
+  const access = [
+    ['2026-12-07 22:00:11','system/ledger','seal_block','block#004','—','成功'],
+    ['2026-12-07 21:40:02','ops.zhang','export', 'requests_20261207.csv','10.202.0.31','成功'],
+    ['2026-12-07 20:12:47','audit.li','read','ledger#001–004','10.202.0.44','成功'],
+    ['2026-12-07 18:55:10','ops.wang','rotate_key','kms/audit#v7','—','成功'],
+    ['2026-12-07 17:02:33','finance.chen','read','billing_202611','10.202.0.52','成功'],
+    ['2026-12-07 16:59:08','partner/AL-118','read','own_usage','203.0.113.7','拒绝（越权）']
+  ].map(a=>`<tr><td class="mono">${a[0]}</td><td class="mono">${a[1]}</td><td>${a[2]}</td><td class="mono">${a[3]}</td><td class="mono">${a[4]}</td><td><span class="pill ${a[5].startsWith('成功')?'ok':'bad'}">${a[5]}</span></td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>审计与不可篡改</h1><div class="sub">每天 22:00 把当日全部运行、调用与分发事件打包成块，计算 Merkle 根、串接前块哈希并用 KMS 私钥签名，写入对象锁存储。任何一条记录被改动，次日校验都会失败。</div></div>
+    <div class="page-actions"><button class="btn" id="verifyBtn">验证链完整性</button><button class="btn primary">下载审计包</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="col-12 panel"><div class="panel-h"><h2>哈希链</h2><span class="hint">block height 004</span></div>
+      <div class="panel-b"><div class="chain">${chain}</div>
+        <div style="display:flex;gap:24px;margin-top:12px;font-size:10.5px;color:var(--faint)" class="mono">
+          <span>算法 SHA-256 / Merkle</span><span>签名 Ed25519</span><span>密钥 KMS/audit v7</span><span>副本 香港 + 新加坡</span><span>保留 365 天（法定保全可延长）</span></div></div></div>
+
+    <div class="col-5 panel"><div class="panel-h"><h2>完整性校验</h2><span class="hint">只读模拟</span></div>
+      <div class="panel-b"><div class="verify" id="verifyOut"><div class="dim">点击「验证链完整性」开始。</div></div>
+      <div style="font-size:10.5px;color:var(--faint);margin-top:8px">校验在只读副本上执行，不接触生产库。</div></div></div>
+
+    <div class="col-7 panel"><div class="panel-h"><h2>每日封存记录</h2><span class="hint">ledger</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>块</th><th>日期</th><th class="num">记录数</th><th>Merkle 根</th><th>封存时间</th><th>签名</th><th>验签</th><th>存储</th></tr></thead>
+        <tbody>${ledgerRows}</tbody></table>
+        <div style="padding:10px 14px;font-size:10.5px;color:var(--faint);border-top:1px solid var(--hair)">12-07 为补导窗口，实际封存 18,066 条（含 18:00–22:08 的 2,284 条）。</div></div></div>
+
+    <div class="col-7 panel"><div class="panel-h"><h2>审计访问日志</h2><span class="hint">谁在何时做了什么</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>时间</th><th>主体</th><th>动作</th><th>对象</th><th>来源 IP</th><th>结果</th></tr></thead>
+        <tbody>${access}</tbody></table></div></div>
+
+    <div class="col-5 panel"><div class="panel-h"><h2>不可篡改控制</h2><span class="hint">controls</span></div>
+      <div class="panel-b"><ul class="list" style="margin:-14px">
+        <li><span class="t">C1</span><div class="msg"><b>只追加写入</b>　业务库对账本只授 INSERT，无 UPDATE / DELETE。</div></li>
+        <li><span class="t">C2</span><div class="msg"><b>对象锁 WORM</b>　封存包写入后 365 天内不可删改。</div></li>
+        <li><span class="t">C3</span><div class="msg"><b>密钥分离</b>　签名私钥在 KMS，运维无导出权限，90 天轮换。</div></li>
+        <li><span class="t">C4</span><div class="msg"><b>双向副本</b>　香港主区 + 新加坡灾备，异地校验日跑。</div></li>
+        <li><span class="t">C5</span><div class="msg"><b>时间源</b>　统一 NTP，日志保留原始纳秒时间戳。</div></li>
+      </ul></div></div>
+  </div>
+  <div class="footer"><span>本页为方案原型，哈希与验签结果为演示</span><span>审计周期：每日封存 / 每周抽检 / 每季外部复核</span></div>`;
+};
+
+/* ================= reports ================= */
+VIEWS.reports = () => {
+  const tpl = [
+    ['日报','每日 08:00','运行摘要、告警、调用与用量','运维组 / 值班经理'],
+    ['周报','每周一 09:00','趋势、容量、SLA、渠道','DICT 管理层'],
+    ['审计月报','每月 1 日','账本完整性、访问审计、异常事件','审计与合规'],
+    ['合规季报','每季末','GDPR / SOC 2 / PCI 控制项自评','客户与外部审计']
+  ].map(t=>`<div class="panel"><div class="panel-h"><h2>${t[0]}</h2><span class="hint">${t[1]}</span></div>
+    <div class="panel-b"><div style="font-size:11.5px;color:var(--body);min-height:36px">${t[2]}</div>
+    <div style="font-size:10.5px;color:var(--faint);border-top:1px solid var(--hair);padding-top:8px;margin-top:8px">收件：${t[3]}</div></div></div>`).join('');
+
+  const sla = [
+    ['服务可用性','99.93%','99.90%','ok'],
+    ['TTFT P95','1.16 s','1.50 s','ok'],
+    ['端到端 P95','9.70 s','12.00 s','ok'],
+    ['网关错误率','0.15%','0.50%','ok'],
+    ['缓存命中率','98.87%','95.00%','ok'],
+    ['审计封存准时率','100%','100%','ok'],
+    ['日志采集完整率','94.1%','99.00%','warn']
+  ].map(r=>`<tr><td>${r[0]}</td><td class="num ink">${r[1]}</td><td class="num">${r[2]}</td><td><span class="pill ${r[3]}">${r[3]==='ok'?'达标':'待改进'}</span></td></tr>`).join('');
+
+  const rows = [
+    ['RPT-2026-1207-03','日报 · GPU 运行与调用','2026-12-07','2026-12-07 22:10','已生成','1.2 MB'],
+    ['RPT-2026-1207-02','审计块 #004 封存回执','2026-12-07','2026-12-07 22:00','已生成','86 KB'],
+    ['RPT-2026-1207-01','渠道佣金结算（11 月）','2026-11-30','2026-12-07 09:12','已审阅','240 KB'],
+    ['RPT-2026-1206-03','日报 · GPU 运行与调用','2026-12-06','2026-12-06 22:10','已生成','1.2 MB']
+  ].map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td><span class="pill ok">${r[4]}</span></td><td class="num">${r[5]}</td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>报表与 SLA</h1><div class="sub">报表按固定模板自动生成，附审计块编号与数据窗口；SLA 口径写死在模板里，避免每次人工复算。日志采集完整率因 th01 worker 缺口暂未达标。</div></div>
+    <div class="page-actions"><button class="btn">订阅设置</button><button class="btn primary" id="genReport">生成今日报表</button></div>
+  </div>
+
+  <div class="grid" style="margin-bottom:18px">${tpl.replace(/class="panel"/g,'class="panel col-3"')}</div>
+
+  <div class="grid">
+    <div class="col-5 panel"><div class="panel-h"><h2>SLA 达标情况</h2><span class="hint">90h 窗口</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>指标</th><th class="num">实测</th><th class="num">目标</th><th>结论</th></tr></thead>
+        <tbody>${sla}</tbody></table></div></div>
+
+    <div class="col-7 panel"><div class="panel-h"><h2>最近报表</h2><span class="hint">自动归档</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>编号</th><th>名称</th><th>数据日期</th><th>生成时间</th><th>状态</th><th class="num">大小</th></tr></thead>
+        <tbody id="reportRows">${rows}</tbody></table></div></div>
+
+    <div class="col-12 panel"><div class="panel-h"><h2>报表口径</h2><span class="hint">definitions</span></div>
+      <div class="panel-b"><div class="grid" style="grid-template-columns:repeat(3,1fr);gap:18px">
+        <dl class="kv" style="grid-template-columns:1fr"><dt>请求数</dt><dd style="text-align:left;color:var(--body);font-family:var(--sans)">按 GPUStack 记录 ID 去重；中断请求单列，不与完成请求相加。</dd></dl>
+        <dl class="kv" style="grid-template-columns:1fr"><dt>Token</dt><dd style="text-align:left;color:var(--body);font-family:var(--sans)">完成请求取 usage 报数，缓存命中 token 单列并折价。</dd></dl>
+        <dl class="kv" style="grid-template-columns:1fr"><dt>时延</dt><dd style="text-align:left;color:var(--body);font-family:var(--sans)">直方图按请求分布计算分位，不取采样点均值。</dd></dl>
+      </div></div></div>
+  </div>
+  <div class="footer"><span>报表生成后写入只读归档，并登记到当日审计块</span><span>时区统一为 Asia/Hong_Kong</span></div>`;
+};
+
+/* ================= compliance ================= */
+VIEWS.compliance = () => {
+  const matrix = [
+    ['GDPR','Art. 30 处理活动记录','调用、分发、审计三类处理活动均登记，含目的、类别、保留期','已设计','ok'],
+    ['GDPR','Art. 15 / 17 访问与删除','租户数据导出与删除工单；删除不触达已封存审计块，按法定保留例外处理','已设计','ok'],
+    ['GDPR','Art. 28 处理者协议','与上游模型方、渠道方签署 DPA，子处理者清单公开','待签约','warn'],
+    ['GDPR','Art. 32 安全措施','传输 TLS1.3、静态 AES-256、KMS 分权、最小权限','已设计','ok'],
+    ['GDPR','Art. 33 泄露通知','72 小时内通知流程，告警到法务的升级链','已设计','ok'],
+    ['GDPR','Chapter V 跨境传输','香港主区、新加坡灾备；欧盟客户走 SCC + 传输影响评估','已设计','ok'],
+    ['SOC 2','CC6.1 逻辑访问','RBAC + SSO + MFA，季度权限复核','已设计','ok'],
+    ['SOC 2','CC7.2 监控活动','指标、日志、审计链三路监控，告警留痕','部分','warn'],
+    ['SOC 2','CC7.3 事件响应','P1–P4 分级，演练每半年一次','已设计','ok'],
+    ['SOC 2','CC8.1 变更管理','双人复核、变更窗口、回滚手册','已设计','ok'],
+    ['PCI DSS','Req 3 持卡人数据保护','平台不落卡号；支付页由 Stripe / 支付宝托管，仅存 token','已设计','ok'],
+    ['PCI DSS','Req 8 身份认证','管理后台 MFA，密钥 90 天轮换，离职即时回收','已设计','ok'],
+    ['PCI DSS','Req 10 日志与监控','支付事件单独审计流，保留 1 年，3 个月在线','已设计','ok'],
+    ['PCI DSS','Req 12 安全策略','年度策略评审、供应商风险管理','待建立','bad']
+  ].map(r=>`<tr><td><span class="pill ${r[0]==='GDPR'?'info':r[0]==='SOC 2'?'gray':'warn'}">${r[0]}</span></td><td class="ink">${r[1]}</td><td style="color:var(--muted)">${r[2]}</td><td><span class="pill ${r[4]}">${r[3]}</span></td></tr>`).join('');
+
+  const rbac = [
+    ['平台管理员','✓','✓','✓','✓','✓','—'],
+    ['运维值班','✓','✓','—','—','—','—'],
+    ['审计员','—','—','✓','—','✓','—'],
+    ['财务','—','—','✓','—','—','—'],
+    ['渠道经理','—','仅本渠道','—','—','—','—'],
+    ['租户管理员','仅本租户','仅本租户','仅本租户','—','—','—']
+  ].map(r=>`<tr><td class="ink">${r[0]}</td>${r.slice(1).map(x=>`<td class="${x==='✓'?'check':x==='—'?'dash':''}">${x}</td>`).join('')}</tr>`).join('');
+
+  const sev = [
+    ['P1','模型全不可用 / 数据泄露','5 分钟','15 分钟','1 小时','值班经理 + 安全负责人'],
+    ['P2','单模型不可用 / 错误率 >5%','15 分钟','1 小时','4 小时','运维负责人'],
+    ['P3','性能下降 / 单节点异常','1 小时','4 小时','24 小时','值班工程师'],
+    ['P4','容量预警 / 咨询','1 个工作日','3 个工作日','—','值班工程师']
+  ].map(r=>`<tr><td class="mono ink">${r[0]}</td><td>${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td class="mono">${r[4]}</td><td style="color:var(--muted)">${r[5]}</td></tr>`).join('');
+
+  return `
+  <div class="page-h">
+    <div><h1>合规与流程</h1><div class="sub">对照 GDPR、SOC 2 与 PCI DSS 的控制矩阵，以及角色权限、事件分级与数据驻留安排。带「待」字的是下一阶段要补齐的组织动作。</div></div>
+    <div class="page-actions"><button class="btn">导出控制矩阵</button><button class="btn primary">发起季度自评</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="col-8 panel"><div class="panel-h"><h2>控制矩阵</h2><span class="hint">14 项 / 3 个标准</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>标准</th><th>控制项</th><th>落地方案</th><th>状态</th></tr></thead>
+        <tbody>${matrix}</tbody></table></div></div>
+
+    <div class="col-4 panel"><div class="panel-h"><h2>数据驻留与保留</h2><span class="hint">residency</span></div>
+      <div class="panel-b">
+        <div class="kv">
+          <dt>生产主区</dt><dd>香港</dd>
+          <dt>灾备区</dt><dd>新加坡</dd>
+          <dt>运行日志</dt><dd>在线 90 天 / 冷备 1 年</dd>
+          <dt>调用明细</dt><dd>7 年（计费凭证）</dd>
+          <dt>审计账本</dt><dd>365 天 WORM</dd>
+          <dt>支付数据</dt><dd>不落卡号 · 仅存 token</dd>
+        </div>
+        <div style="border-top:1px solid var(--hair);margin-top:12px;padding-top:10px;font-size:10.5px;color:var(--faint)">欧盟客户可在合同中选择法兰克福区，跨境传输走 SCC。</div>
+      </div></div>
+
+    <div class="col-6 panel"><div class="panel-h"><h2>角色权限（RBAC）</h2><span class="hint">最小权限</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>角色</th><th>监控</th><th>调用明细</th><th>报表</th><th>配置</th><th>审计链</th><th>密钥</th></tr></thead>
+        <tbody>${rbac}</tbody></table>
+        <div style="padding:10px 14px;font-size:10.5px;color:var(--faint);border-top:1px solid var(--hair)">职责分离：能改配置的人不能导出审计；渠道经理只能看本渠道聚合值。</div></div></div>
+
+    <div class="col-6 panel"><div class="panel-h"><h2>事件分级与响应</h2><span class="hint">on-call</span></div>
+      <div class="panel-b tight"><table class="t compact">
+        <thead><tr><th>级别</th><th>定义</th><th>响应</th><th>到场</th><th>恢复目标</th><th>升级</th></tr></thead>
+        <tbody>${sev}</tbody></table></div></div>
+
+    <div class="col-12 panel"><div class="panel-h"><h2>运维与人员安排</h2><span class="hint">process</span></div>
+      <div class="panel-b"><div class="grid" style="grid-template-columns:repeat(4,1fr);gap:20px">
+        <div><div class="lab" style="font-size:11px;color:var(--muted)">值班</div>
+          <div style="font-size:11.5px;margin-top:6px">L1 7×24 监控台，L2 工作时间 + 电话待命，L3 厂商升级。交接班留书面记录并签名。</div></div>
+        <div><div class="lab" style="font-size:11px;color:var(--muted)">变更</div>
+          <div style="font-size:11.5px;margin-top:6px">生产变更走工单 + 双人复核；模型上线、路由与定价改动需提前一个工作日申请，窗口 22:00–02:00。</div></div>
+        <div><div class="lab" style="font-size:11px;color:var(--muted)">审计节奏</div>
+          <div style="font-size:11.5px;margin-top:6px">每日自动封存，每周抽样 20 条请求核对，每季度权限复核与访问审计，每年外部渗透测试。</div></div>
+        <div><div class="lab" style="font-size:11px;color:var(--muted)">培训</div>
+          <div style="font-size:11.5px;margin-top:6px">上岗前完成安全与隐私培训；每年复训；渠道方签署保密与数据处理附件。</div></div>
+      </div></div></div>
+  </div>
+  <div class="footer"><span>本页为控制设计，不代表已完成认证</span><span>下次自评：2026-12-31</span></div>`;
+};
+
+mount();
+
+</script>
+</body>
+</html>
